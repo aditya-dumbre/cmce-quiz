@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dev Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16161a;
+    --border: #2a2a35;
+    --accent-java: #f89820;
+    --accent-python: #3d9be9;
+    --accent-java-adv: #e05cff;
+    --accent-python-adv: #00d4aa;
+    --accent: #f89820;
+    --text: #e8e8f0;
+    --muted: #7a7a9a;
+    --correct: #22c55e;
+    --wrong: #ef4444;
+    --correct-bg: rgba(34,197,94,0.10);
+    --wrong-bg: rgba(239,68,68,0.10);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app { position: relative; z-index: 1; width: 100%; max-width: 760px; padding: 32px 20px 60px; }
+
+  /* HEADER */
+  .site-header {
+    text-align: center;
+    padding: 48px 0 40px;
+  }
+  .site-header h1 {
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .site-header .sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .highlight-java { color: var(--accent-java); }
+  .highlight-python { color: var(--accent-python); }
+
+  /* SUBJECT SELECTION */
+  #subject-page { animation: fadeIn 0.4s ease; }
+  .subject-section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 28px 0 12px;
+  }
+  .subject-section-label:first-child { margin-top: 0; }
+  .subject-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 0;
+  }
+  .subject-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .subject-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .subject-card.java::before { background: radial-gradient(circle at 50% 0%, rgba(248,152,32,0.12), transparent 70%); }
+  .subject-card.python::before { background: radial-gradient(circle at 50% 0%, rgba(61,155,233,0.12), transparent 70%); }
+  .subject-card.java-adv::before { background: radial-gradient(circle at 50% 0%, rgba(224,92,255,0.12), transparent 70%); }
+  .subject-card.python-adv::before { background: radial-gradient(circle at 50% 0%, rgba(0,212,170,0.12), transparent 70%); }
+  .subject-card.combined::before { background: radial-gradient(circle at 50% 0%, rgba(255,180,0,0.10), transparent 70%); }
+  .subject-card:hover { transform: translateY(-4px); }
+  .subject-card:hover::before { opacity: 1; }
+  .subject-card.java:hover { border-color: var(--accent-java); box-shadow: 0 8px 32px rgba(248,152,32,0.15); }
+  .subject-card.python:hover { border-color: var(--accent-python); box-shadow: 0 8px 32px rgba(61,155,233,0.15); }
+  .subject-card.java-adv:hover { border-color: var(--accent-java-adv); box-shadow: 0 8px 32px rgba(224,92,255,0.18); }
+  .subject-card.python-adv:hover { border-color: var(--accent-python-adv); box-shadow: 0 8px 32px rgba(0,212,170,0.18); }
+  .subject-card.combined:hover { border-color: #ffb400; box-shadow: 0 8px 32px rgba(255,180,0,0.18); }
+  .subject-icon { font-size: 2.4rem; margin-bottom: 12px; display: block; }
+  .subject-name {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .subject-card.java .subject-name { color: var(--accent-java); }
+  .subject-card.python .subject-name { color: var(--accent-python); }
+  .subject-card.java-adv .subject-name { color: var(--accent-java-adv); }
+  .subject-card.python-adv .subject-name { color: var(--accent-python-adv); }
+  .subject-card.combined .subject-name { color: #ffb400; }
+  .subject-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 99px;
+    margin-bottom: 8px;
+  }
+  .java-adv .subject-badge { background: rgba(224,92,255,0.15); color: var(--accent-java-adv); }
+  .python-adv .subject-badge { background: rgba(0,212,170,0.15); color: var(--accent-python-adv); }
+  .combined .subject-badge, .combined-badge { background: rgba(255,180,0,0.15); color: #ffb400; }
+  .subject-grid-single { grid-template-columns: 1fr; }
+  .subject-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* QUIZ PAGE */
+  #quiz-page { display: none; animation: fadeIn 0.4s ease; }
+  .quiz-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    gap: 12px;
+  }
+  .back-btn {
+    background: none;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .back-btn:hover { border-color: var(--text); color: var(--text); }
+  .quiz-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-align: right;
+  }
+  .quiz-meta strong { color: var(--accent); }
+
+  /* PROGRESS */
+  .progress-bar-wrap {
+    background: var(--surface);
+    border-radius: 99px;
+    height: 6px;
+    margin-bottom: 28px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+
+  /* QUESTION CARD */
+  .question-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px 28px 28px;
+    margin-bottom: 20px;
+  }
+  .q-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .q-text {
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.55;
+    margin-bottom: 8px;
+  }
+  .q-code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    background: #0a0a0d;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 14px 0;
+    white-space: pre;
+    overflow-x: auto;
+    line-height: 1.6;
+    color: #c9d1d9;
+  }
+
+  /* OPTIONS */
+  .options-list { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn {
+    background: #0d0d0f;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.97rem;
+    font-weight: 500;
+    padding: 14px 18px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    transition: border-color 0.18s, background 0.18s, transform 0.12s;
+    line-height: 1.4;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(248,152,32,0.06);
+    transform: translateX(3px);
+  }
+  .option-btn .opt-letter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    min-width: 18px;
+    padding-top: 2px;
+  }
+  .option-btn.correct {
+    border-color: var(--correct);
+    background: var(--correct-bg);
+  }
+  .option-btn.correct .opt-letter { color: var(--correct); }
+  .option-btn.wrong {
+    border-color: var(--wrong);
+    background: var(--wrong-bg);
+  }
+  .option-btn.wrong .opt-letter { color: var(--wrong); }
+  .option-btn:disabled { cursor: default; transform: none; }
+
+  /* FEEDBACK */
+  .feedback-box {
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-top: 16px;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    display: none;
+    animation: slideDown 0.25s ease;
+  }
+  .feedback-box.correct-fb {
+    display: block;
+    background: var(--correct-bg);
+    border: 1px solid rgba(34,197,94,0.3);
+    color: #86efac;
+  }
+  .feedback-box.wrong-fb {
+    display: block;
+    background: var(--wrong-bg);
+    border: 1px solid rgba(239,68,68,0.3);
+    color: #fca5a5;
+  }
+  .feedback-box .fb-label {
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: block;
+  }
+  .feedback-box.correct-fb .fb-label { color: var(--correct); }
+  .feedback-box.wrong-fb .fb-label { color: var(--wrong); }
+
+  /* NAV */
+  .quiz-nav {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 20px;
+  }
+  .next-btn {
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 12px 28px;
+    cursor: pointer;
+    display: none;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .next-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+  .next-btn.visible { display: block; animation: fadeIn 0.3s ease; }
+
+  /* SCORE PAGE */
+  #score-page { display: none; animation: fadeIn 0.4s ease; text-align: center; }
+  .score-ring {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 32px;
+    border: 6px solid var(--accent);
+    position: relative;
+  }
+  .score-ring .score-num {
+    font-size: 2.8rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: var(--accent);
+  }
+  .score-ring .score-denom {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .score-title {
+    font-size: 1.8rem;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+  .score-sub {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-bottom: 36px;
+  }
+  .score-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn-outline {
+    background: none;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 12px 24px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-primary {
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 12px 24px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+
+  /* SCORE STATS */
+  .score-stats {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 8px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+  }
+  .stat-pill.c { color: var(--correct); border-color: rgba(34,197,94,0.3); }
+  .stat-pill.w { color: var(--wrong); border-color: rgba(239,68,68,0.3); }
+
+  /* PYTHON ACCENT OVERRIDE */
+  body.python-mode { --accent: var(--accent-python); }
+  body.python-mode .progress-bar-fill { background: var(--accent-python); }
+  body.python-mode .option-btn:hover:not(:disabled) {
+    border-color: var(--accent-python);
+    background: rgba(61,155,233,0.06);
+  }
+  body.python-mode .next-btn { background: var(--accent-python); }
+  body.python-mode .btn-outline:hover { border-color: var(--accent-python); color: var(--accent-python); }
+  body.python-mode .btn-primary { background: var(--accent-python); }
+  body.python-mode .score-ring { border-color: var(--accent-python); }
+  body.python-mode .score-ring .score-num { color: var(--accent-python); }
+  body.python-mode .quiz-meta strong { color: var(--accent-python); }
+
+  /* JAVA-ADV ACCENT OVERRIDE */
+  body.java-adv-mode { --accent: var(--accent-java-adv); }
+  body.java-adv-mode .progress-bar-fill { background: var(--accent-java-adv); }
+  body.java-adv-mode .option-btn:hover:not(:disabled) {
+    border-color: var(--accent-java-adv);
+    background: rgba(224,92,255,0.06);
+  }
+  body.java-adv-mode .next-btn { background: var(--accent-java-adv); color: #fff; }
+  body.java-adv-mode .btn-outline:hover { border-color: var(--accent-java-adv); color: var(--accent-java-adv); }
+  body.java-adv-mode .btn-primary { background: var(--accent-java-adv); color: #fff; }
+  body.java-adv-mode .score-ring { border-color: var(--accent-java-adv); }
+  body.java-adv-mode .score-ring .score-num { color: var(--accent-java-adv); }
+  body.java-adv-mode .quiz-meta strong { color: var(--accent-java-adv); }
+
+  /* PYTHON-ADV ACCENT OVERRIDE */
+  body.python-adv-mode { --accent: var(--accent-python-adv); }
+  body.python-adv-mode .progress-bar-fill { background: var(--accent-python-adv); }
+  body.python-adv-mode .option-btn:hover:not(:disabled) {
+    border-color: var(--accent-python-adv);
+    background: rgba(0,212,170,0.06);
+  }
+  body.python-adv-mode .next-btn { background: var(--accent-python-adv); color: #000; }
+  body.python-adv-mode .btn-outline:hover { border-color: var(--accent-python-adv); color: var(--accent-python-adv); }
+  body.python-adv-mode .btn-primary { background: var(--accent-python-adv); color: #000; }
+  body.python-adv-mode .score-ring { border-color: var(--accent-python-adv); }
+  body.python-adv-mode .score-ring .score-num { color: var(--accent-python-adv); }
+  body.python-adv-mode .quiz-meta strong { color: var(--accent-python-adv); }
+
+  /* COMBINED ACCENT OVERRIDE */
+  body.combined-mode { --accent: #ffb400; }
+  body.combined-mode .progress-bar-fill { background: linear-gradient(90deg, var(--accent-java) 0%, #ffb400 50%, var(--accent-python) 100%); }
+  body.combined-mode .option-btn:hover:not(:disabled) { border-color: #ffb400; background: rgba(255,180,0,0.06); }
+  body.combined-mode .next-btn { background: #ffb400; color: #000; }
+  body.combined-mode .btn-outline:hover { border-color: #ffb400; color: #ffb400; }
+  body.combined-mode .btn-primary { background: #ffb400; color: #000; }
+  body.combined-mode .score-ring { border-color: #ffb400; }
+  body.combined-mode .score-ring .score-num { color: #ffb400; }
+  body.combined-mode .quiz-meta strong { color: #ffb400; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+  @media (max-width: 480px) {
+    .subject-grid { grid-template-columns: 1fr; }
+    .question-card { padding: 22px 18px; }
+    .option-btn { padding: 12px 14px; font-size: 0.9rem; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="site-header">
+    <h1><span class="highlight-java">Dev</span><span style="color:var(--text)">Quiz</span></h1>
+    <p class="sub">100 Questions · Instant Feedback · Shuffled Options</p>
+  </header>
+
+  <!-- SUBJECT PAGE -->
+  <div id="subject-page">
+    <p class="subject-section-label">Fundamentals</p>
+    <div class="subject-grid">
+      <div class="subject-card java" onclick="startQuiz('java')">
+        <span class="subject-icon">☕</span>
+        <div class="subject-name">Java</div>
+        <div class="subject-count">100 questions</div>
+      </div>
+      <div class="subject-card python" onclick="startQuiz('python')">
+        <span class="subject-icon">🐍</span>
+        <div class="subject-name">Python</div>
+        <div class="subject-count">100 questions</div>
+      </div>
+    </div>
+    <!-- <p class="subject-section-label">Advanced</p>
+    <div class="subject-grid">
+      <div class="subject-card java-adv" onclick="startQuiz('java-adv')">
+        <span class="subject-badge">Advanced</span>
+        <span class="subject-icon">⚙️</span>
+        <div class="subject-name">Java Advanced</div>
+        <div class="subject-count">100 questions</div>
+      </div>
+      <div class="subject-card python-adv" onclick="startQuiz('python-adv')">
+        <span class="subject-badge">Advanced</span>
+        <span class="subject-icon">🔬</span>
+        <div class="subject-name">Python Advanced</div>
+        <div class="subject-count">100 questions</div>
+      </div>
+    </div> -->
+    <p class="subject-section-label">Combined Assessment</p>
+    <div class="subject-grid subject-grid-single">
+      <div class="subject-card combined" onclick="startQuiz('combined')">
+        <span class="subject-badge combined-badge">Java + Python</span>
+        <span class="subject-icon">🧪</span>
+        <div class="subject-name">Combined Advanced</div>
+        <div class="subject-count">100 questions · OOP · Memory · Concurrency · Code Analysis</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ PAGE -->
+  <div id="quiz-page">
+    <div class="quiz-topbar">
+      <button class="back-btn" onclick="goHome()">← Subjects</button>
+      <div class="quiz-meta">
+        Question <strong id="q-counter">1</strong> / 100
+      </div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:1%"></div>
+    </div>
+    <div class="question-card">
+      <div class="q-number" id="q-number"></div>
+      <div class="q-text" id="q-text"></div>
+      <div class="q-code" id="q-code" style="display:none"></div>
+      <div class="options-list" id="options-list"></div>
+      <div class="feedback-box" id="feedback-box">
+        <span class="fb-label" id="fb-label"></span>
+        <span id="fb-text"></span>
+      </div>
+    </div>
+    <div class="quiz-nav">
+      <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next →</button>
+    </div>
+  </div>
+
+  <!-- SCORE PAGE -->
+  <div id="score-page">
+    <div class="score-ring">
+      <div class="score-num" id="score-num"></div>
+      <div class="score-denom">/ 100</div>
+    </div>
+    <div class="score-title" id="score-title"></div>
+    <div class="score-sub" id="score-sub"></div>
+    <div class="score-stats">
+      <div class="stat-pill c" id="correct-count"></div>
+      <div class="stat-pill w" id="wrong-count"></div>
+    </div>
+    <div class="score-actions">
+      <button class="btn-outline" onclick="retryQuiz()">Retry Same</button>
+      <button class="btn-primary" onclick="goHome()">New Subject</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  DATA
+// ============================================================
+const EXPLANATIONS = {
+  java: {
+    1: "The JIT (Just-In-Time) Compiler converts bytecode to native machine code at runtime, optimizing performance.",
+    2: "Java does NOT support explicit pointer manipulation — this is a deliberate design decision for safety.",
+    3: "Boolean instance variables default to false in Java. Primitives get zero-equivalent defaults.",
+    4: "javadoc generates HTML documentation from specially formatted comments (/** */) in the source.",
+    5: "The modulus operator % gives the remainder. 10 ÷ 3 = 3 remainder 1.",
+    6: "break exits only the innermost loop or switch block, not the whole program.",
+    7: "java.lang is auto-imported because it contains core classes like String, Math, Object, and System.",
+    8: "Arrays have a length field (not a method), so data.length is the correct syntax.",
+    9: "StringBuilder is not thread-safe but faster; StringBuffer is thread-safe due to synchronization.",
+    10: "Encapsulation bundles data (fields) and behavior (methods) into a single class unit.",
+    11: "public is the widest access modifier — visible everywhere across all packages.",
+    12: "extends is the keyword for class inheritance in Java.",
+    13: "IOException is a checked exception that must be caught or declared; the others are unchecked (RuntimeException subclasses).",
+    14: "The finally block always executes after try/catch, making it ideal for cleanup code.",
+    15: "Predicate<T> in java.util.function is a functional interface that tests a condition and returns boolean.",
+    16: "start() creates a new thread and calls run() internally. Calling run() directly doesn't start a new thread.",
+    17: "BigDecimal provides arbitrary-precision decimal arithmetic, essential for financial calculations where floating-point rounding is unacceptable.",
+    18: "npm (Node Package Manager) installs, updates, and manages project dependencies for Node.js.",
+    19: "Spring Core provides the IoC container and Dependency Injection functionality.",
+    20: "5 > 3 is true, but 2 < 1 is false. true && false = false.",
+    21: "Objects created with new live on the heap. The stack only holds primitive variables and references.",
+    22: "Local variables are NOT given default values — you must initialize them before use or the compiler will error.",
+    23: "Auto-boxing automatically converts a primitive (e.g., int) to its wrapper class (e.g., Integer).",
+    24: "Default methods allow interfaces to have method bodies without breaking existing implementing classes.",
+    25: "Any class with at least one abstract method must itself be declared abstract.",
+    26: "Overriding requires the same method name, same parameters, and same or covariant return type.",
+    27: "Dynamic Method Dispatch resolves overridden method calls at runtime based on the actual object type.",
+    28: "this() calls another constructor within the same class (constructor chaining).",
+    29: "An immutable class has all final fields, no setters, and once constructed its state cannot be changed.",
+    30: "NullPointerException is thrown when trying to call a method or access a field on a null reference.",
+    31: "Extending Exception (not RuntimeException) creates a checked exception that callers must handle.",
+    32: "throw actually throws an exception instance; throws in the method signature declares what might be thrown.",
+    33: "Generics enforce type safety at compile time, eliminating ClassCastException and explicit casts.",
+    34: "collect() is a terminal operation; map(), filter(), and sorted() are intermediate (lazy) operations.",
+    35: "map() produces one output per input; flatMap() flattens — one input can produce zero or more outputs.",
+    36: "Predicate<T> takes one argument and returns boolean. Consumer consumes, Supplier produces, Function transforms.",
+    37: "Functional/declarative code says 'what' to compute, making intent clearer and reducing boilerplate.",
+    38: "A race condition occurs when multiple threads access shared data and the outcome depends on their timing.",
+    39: "synchronized can be applied to methods and code blocks, not to variable declarations.",
+    40: "LocalDate represents a date (year-month-day) with no time or timezone component.",
+    41: "The diamond operator <> allows type inference for generics: new ArrayList<>() instead of new ArrayList<String>().",
+    42: "Marker interfaces (like Serializable, Cloneable) have no methods — they signal special behavior to the JVM.",
+    43: "Type erasure replaces generic type parameters with Object (or bounds) at compile time, so generics are a compile-time feature only.",
+    44: "Thread.sleep() pauses execution; yield() hints to yield CPU; wait() is for object monitors; join() waits for another thread.",
+    45: "List.of() creates an unmodifiable list. Any mutation throws UnsupportedOperationException.",
+    46: "DispatcherServlet is the Front Controller in Spring MVC — it routes all HTTP requests.",
+    47: "Node.js's Event Loop handles asynchronous I/O callbacks on a single thread using a non-blocking model.",
+    48: "reduce() is a terminal operation that combines all stream elements into a single result.",
+    49: "volatile ensures visibility: writes to a volatile variable are immediately visible to all threads (but doesn't guarantee atomicity).",
+    50: "Set interface (and its implementations like HashSet, TreeSet) does not allow duplicate elements.",
+    51: "Exceptions are recoverable; Errors (OutOfMemoryError, StackOverflowError) represent serious system-level problems.",
+    52: "In if-else ladders, only the first matching block executes — remaining conditions are skipped.",
+    53: "HashMap keys need proper hashCode() and equals() implementations for correct behavior — any object can be a key.",
+    54: "Constructor overloading means multiple constructors with different parameter lists in the same class.",
+    55: "The Thread Life Cycle states are: New, Runnable, Running, Waiting/Blocked/Sleeping, and Terminated — 'Deleted' is not one.",
+    56: "Supplier<T> takes no arguments and returns a value — like a factory method.",
+    57: "limit(n) is an intermediate operation that truncates a stream to at most n elements.",
+    58: "java.lang.Object is the implicit superclass of every Java class.",
+    59: "Lambda expressions can only be used with functional interfaces (exactly one abstract method).",
+    60: "Wrapper classes (Integer, Double, etc.) allow primitives to be used as objects in collections and generics.",
+    61: "int arr[] = new int[5]; is valid. The brackets can be placed after the type or variable name.",
+    62: "Short-circuit: with &&, if the left side is false, the right side is never evaluated. With ||, if left is true, right is skipped.",
+    63: "== compares references; equals() compares the actual content of String objects.",
+    64: "Method overloading lets one method name serve multiple input types, improving code readability.",
+    65: "Microsoft Visual Studio Debugger is not part of the JDK. JDK includes javac, jdb, javadoc, and JRE.",
+    66: "IntStream.range(1, 5) produces 1, 2, 3, 4 — the upper bound is exclusive.",
+    67: "Yes, a class can implement multiple interfaces, enabling multiple inheritance of behavior in Java.",
+    68: "A static block executes once when the class is first loaded by the JVM, used for static initialization.",
+    69: "In Java, all non-static, non-final methods are virtual by default and can be overridden.",
+    70: "Optional<T> is a container that may or may not hold a non-null value, helping avoid NullPointerException.",
+    71: "x=5: x++ uses 5 then becomes 6, then ++x makes it 7. So 5 * 7 = 35.",
+    72: "s1 and s2 point to the same String pool object (true). s3 is a new heap object, so s1==s3 is false.",
+    73: "ArithmeticException is caught, printing 'Catch'. The finally block always runs, printing ' Finally'.",
+    74: "peek() is lazy and intermediate. findFirst() is short-circuit — it only processes 'a', printing just 'a'.",
+    75: "copy = arr makes both variables point to the same array. Changing copy[0] changes arr[0] too.",
+    76: "Two Test objects are created, each incrementing the static count. count becomes 2.",
+    77: "String is immutable. concat() returns a new String but the result is not assigned, so str remains 'Hello'.",
+    78: "Java caches Integer values from -128 to 127. i1==i2 is true (cached). i3==i4 is false (200 is outside cache range).",
+    79: "filter(n -> n%2==0) keeps only 2. map(n -> n*n) gives 4. forEach prints 4.",
+    80: "The finally block's return overrides the try block's return. The method returns 2.",
+    81: "When two interfaces have the same default method, the implementing class must override it. A.super.msg() calls A's version, printing 'A'.",
+    82: "List.of() is immutable. The lambda n = n+1 only changes the local variable, not the list element. list.get(0) is still 1.",
+    83: "No break statements, so execution falls through all cases: prints '1', then '2', then 'D'.",
+    84: "When i==1, continue skips iteration 1. So 0 and 2 are printed: '02'.",
+    85: "Dynamic dispatch: obj is declared as Parent but holds a Child instance. Child's show() is called, printing 'C'.",
+    86: "String concatenation is left-to-right. 'Result: ' + 10 = 'Result: 10', then + 20 = 'Result: 1020'.",
+    87: "Variables used in lambdas must be effectively final. If val were modified after, it would be a compile error.",
+    88: "Integer.parseInt('123') gives int 123. 123 + 1 = 124. Output: 124.",
+    89: "b + 1 is an int expression. Assigning it back to byte requires an explicit cast. This is a compile error.",
+    90: "Math.floor() rounds down (toward negative infinity). floor(-2.1) = -3.0.",
+    91: "Functional/declarative code describes what you want (filter, map, collect) rather than how to iterate, making data pipelines very readable.",
+    92: "Thread management overhead for parallel streams can outweigh benefits on small datasets, causing worse performance.",
+    93: "Dependency Injection provides objects their dependencies from outside, promoting loose coupling and testability.",
+    94: "Making a class final prevents subclassing, which is used for security (e.g., String, Integer) and immutability.",
+    95: "Try-with-resources automatically calls close() on AutoCloseable resources, preventing resource leaks.",
+    96: "java.util.concurrent provides thread-safe collections, locks, executors (thread pools), and atomic variables.",
+    97: "java.lang has foundational classes (String, Object, Math, System) used everywhere, so auto-importing it saves boilerplate.",
+    98: "A class can implement multiple interfaces (Java's answer to multiple inheritance), allowing flexible polymorphism.",
+    99: "System.gc() is only a hint — the JVM may ignore it. The GC overhead may actually slow your application.",
+    100: "Encapsulation hides internal state. Callers depend on the public API, not internals, so you can change internals freely (Open-Closed Principle)."
+  },
+  python: {
+    1: "Variable names cannot start with a digit (2variable), contain hyphens (var-2), or be reserved keywords (global). var_2 is valid.",
+    2: "// is integer (floor) division in Python 3. 10 // 3 = 3 (the quotient, discarding the remainder).",
+    3: "id() returns the memory address (identity) of an object. Every object has a unique id.",
+    4: "input() always returns a string. You must use int() or float() to convert if needed.",
+    5: "'is' is the identity operator — it checks if two names refer to the same object. '==' checks value equality.",
+    6: "bool(0), bool(0.0), bool(''), bool([]), bool(None) are all False. Any zero or empty container is falsy.",
+    7: "Triple quotes (''' or \"\"\") create multi-line strings, often used as multi-line comments or docstrings.",
+    8: "The ** operator is used for exponentiation in Python. x**y computes x to the power y.",
+    9: "continue skips the rest of the current iteration and jumps to the next iteration of the loop.",
+    10: "set stores unique elements and uses hash-based lookup. Lists allow duplicates, tuples are ordered immutable sequences.",
+    11: "[1:2] slices from index 1 up to (not including) 2, giving ['banana'] — a list with 1 element. len() = 1.",
+    12: "remove(value) finds and removes the first occurrence of a specific value. pop() removes by index. discard() is for sets.",
+    13: "Dictionary values are accessed by key: d['k'] gives 'v'. d[0] would fail as 0 is not a key.",
+    14: "range(5) generates 0, 1, 2, 3, 4 — starting from 0, up to (not including) 5.",
+    15: "def is the keyword to define a function. lambda creates anonymous one-liner functions.",
+    16: "For a list of length N, valid indices are 0 to N-1. The last element is at index N-1.",
+    17: "Core built-in types are int, float, str, bool, list, tuple, dict, set. 'Class' is a concept, not a data type.",
+    18: "[::-1] reverses a string. 'Python' reversed is 'nohtyP'.",
+    19: "pass is a no-operation placeholder that allows empty blocks (functions, loops, classes) to be syntactically valid.",
+    20: "Operator precedence: 3 * 2 = 6 first, then x += 6 → x = 5 + 6 = 11.",
+    21: "isalpha() returns True if all characters are alphabetic. isalnum() allows digits too.",
+    22: "Tuple unpacking: a, b = (1, 2) assigns 1 to a and 2 to b in one statement.",
+    23: "Dictionary keys must be hashable (immutable): strings, numbers, tuples. Lists and dicts cannot be keys.",
+    24: "Tuples are immutable. Trying to change an element raises TypeError.",
+    25: "re.search() scans through the whole string and returns the first match anywhere in it.",
+    26: "Inheritance allows a child class to reuse (and extend) the properties and methods of a parent class.",
+    27: "__init__ is the initializer/constructor, automatically called when a new object is created.",
+    28: "Double underscore prefix (__var) triggers name mangling, making the attribute harder to access from outside — Python's data hiding.",
+    29: "@property lets you access a method like an attribute, enabling controlled getter access.",
+    30: "except is the Python equivalent of 'catch' — it handles specific exceptions raised in the try block.",
+    31: "finally always executes, regardless of whether an exception occurred or was caught.",
+    32: "A lambda is an anonymous function defined in a single expression: lambda x: x + 1.",
+    33: "np.zeros(n) creates an array of n zeros. np.empty() gives uninitialized values (garbage).",
+    34: "A DataFrame is a 2D table with labeled rows and columns, like a spreadsheet or SQL table.",
+    35: "SciPy builds on NumPy and adds algorithms for optimization, integration, interpolation, and statistics.",
+    36: "Parameterized queries (placeholders) separate SQL code from data, preventing SQL injection attacks.",
+    37: "global declares that a variable inside a function refers to and can modify the global scope variable.",
+    38: "Method overriding: a subclass provides its own implementation of a method defined in the superclass.",
+    39: "Lists are mutable (can be changed after creation). Strings, tuples, and integers are immutable.",
+    40: "dir(obj) returns a list of all attributes and methods of the object.",
+    41: "nonlocal refers to the nearest enclosing function's scope (not global). Used in nested functions.",
+    42: "In regex, + means one or more occurrences. * means zero or more. ? means zero or one.",
+    43: "The else clause in try...except runs only if NO exception was raised in the try block.",
+    44: "A decorator is a higher-order function that wraps another function to extend its behavior without modifying it.",
+    45: "Broadcasting lets NumPy perform arithmetic on arrays of different shapes by virtually stretching the smaller one.",
+    46: "fillna(value) fills NaN (missing) values with the specified value. dropna() removes rows with missing values.",
+    47: "cursor.execute(sql) sends an SQL command to the database for execution.",
+    48: "Lists are mutable (can be changed). Tuples are immutable (cannot be changed after creation).",
+    49: "@classmethod defines a method that takes the class (cls) as its first argument instead of self.",
+    50: "__str__ defines how an object is represented as a string when you call str(obj) or print(obj).",
+    51: "Duck typing: 'If it walks like a duck and quacks like a duck, it's a duck.' Python checks capabilities, not types.",
+    52: "\\d matches any digit character (0-9). \\w matches word characters, \\s matches whitespace.",
+    53: "Pickling serializes (converts) a Python object to a byte stream. Unpickling does the reverse.",
+    54: "pd.read_csv('file.csv') is the standard Pandas function for reading CSV files into a DataFrame.",
+    55: "ndim gives the number of dimensions (axes). A 2D array has ndim=2. shape gives the size of each dimension.",
+    56: "Severity order: DEBUG < INFO < WARNING < ERROR < CRITICAL. Only messages at or above the set level are shown.",
+    57: "An iterator is an object with __iter__ and __next__ methods, allowing traversal one element at a time.",
+    58: "super() calls the parent class's method or constructor, enabling cooperative inheritance.",
+    59: "copy.deepcopy() creates a fully independent copy. list.copy() and list() create shallow copies (nested objects are still shared).",
+    60: "Encapsulation wraps related data (attributes) and behavior (methods) into a class, hiding implementation details.",
+    61: "zip() pairs up elements from multiple iterables into tuples: zip([1,2], ['a','b']) → [(1,'a'), (2,'b')].",
+    62: "In regex, ^ anchors the match to the start of the string. $ anchors to the end.",
+    63: "ndarray.size gives the total number of elements (product of all dimensions). shape gives dimensions tuple.",
+    64: "iloc uses integer-based (positional) indexing. iloc[0:5] selects the first 5 rows (0,1,2,3,4).",
+    65: "Docstrings (triple-quoted strings immediately after def/class) document the purpose of modules, classes, and functions.",
+    66: "MRO (Method Resolution Order) defines the order Python searches for methods in an inheritance hierarchy (C3 linearization).",
+    67: "yield is the keyword that creates a generator function. Each call to next() resumes from the last yield.",
+    68: "pip is Python's package manager. pip install package_name downloads and installs packages.",
+    69: "Polymorphism allows objects of different classes to be treated uniformly through a common interface.",
+    70: "The re module provides regular expression matching operations in Python.",
+    71: "y = x means both names point to the same list. y.append(4) modifies the shared list, so len(x) = 4.",
+    72: "The default list b=[] is created ONCE when the function is defined. fn(1) adds 1 → [1]. fn(2) adds 2 to the same list → [1, 2].",
+    73: "s[1:4:2] → start at index 1 ('y'), step 2, stop before index 4. Indices 1,3 → 'y','h' → 'yh'... wait, 'Python'[1]='y','Python'[3]='h', result is 'yh'. Actually let's verify: P=0,y=1,t=2,h=3,o=4,n=5. s[1:4:2] = s[1],s[3] = 'y','h' = 'yh'.",
+    74: "list(map(lambda x: x*2, [1, 2])) applies the lambda to each element: [2, 4].",
+    75: "data[-3:] slices from the 3rd-last element to the end: [3, 4, 5].",
+    76: "obj._A__v is the name-mangled form of obj.__v. Python renames __v to _A__v, so accessing it this way gives 5.",
+    77: "a = [2] creates a new list and rebinds a to it. b still points to the original [1]. So print(b) = [1].",
+    78: "global x inside change() makes x refer to the global variable. After change(), x is 20.",
+    79: "map(lambda x: x*2, [1, 2]) applies the lambda: [2, 4]. list() converts to list.",
+    80: "ZeroDivisionError is caught, printing 'Zero'. finally always runs, printing 'End'. Output: Zero End.",
+    81: "NumPy vectorizes operations. a * 2 multiplies each element by 2: [2, 4, 6].",
+    82: "Sets only store unique values. {1, 2, 2, 3} has 3 unique elements. len = 3.",
+    83: "test(1, c=2): a=1, b=5 (default), c=2. Return 1+5+2 = 8.",
+    84: "Python interns short strings. 'abc' is likely the same object for both x and y. 'is' returns True.",
+    85: "data[-3:] means from 3 elements from the end: indices 2,3,4 → [3, 4, 5].",
+    86: "Python name-mangles __v to _A__v. Accessing obj._A__v bypasses name mangling and gives 5.",
+    87: "a = [2] creates a NEW list object and binds a to it. b still references the original [1] list.",
+    88: "s['b'] accesses the element with index label 'b', which has value 20.",
+    89: "nonlocal x inside inner() makes x refer to outer()'s x. inner() sets it to 'nonlocal'. outer() returns 'nonlocal'.",
+    90: "String comparison is lexicographic (ASCII values). 'A' = 65, 'B' = 66. 65 > 66 is False.",
+    91: "Unclosed database connections accumulate, eventually exhausting the connection pool — known as a connection leak.",
+    92: "NumPy is implemented in C and stores data in contiguous memory blocks, enabling vectorized SIMD operations, far faster than Python loops.",
+    93: "'with open()' uses the context manager protocol, guaranteeing the file is closed even if an exception occurs.",
+    94: "Default mutable arguments are created once. Every call that doesn't provide a value shares the same object, causing surprising accumulation.",
+    95: "chunksize reads the file in pieces, keeping only one chunk in memory at a time — critical for files larger than RAM.",
+    96: "If a child class has no __init__, Python's MRO finds the parent's __init__ and uses it automatically.",
+    97: "eval() executes arbitrary Python code. On user input, it's a critical security vulnerability — use safer alternatives.",
+    98: "Generators use lazy evaluation — they yield one value at a time, never holding the entire sequence in memory.",
+    99: "commit() permanently saves all changes made in the current transaction to the database.",
+    100: "SciPy provides scipy.integrate (integration), scipy.fft (Fourier transforms), and many other scientific algorithms."
+  }
+};
+
+// ============================================================
+//  JAVA QUESTIONS (100)
+// ============================================================
+const JAVA_QUESTIONS = [
+  {q:"Which component of the JVM is responsible for converting bytecode into machine-specific code at runtime?",opts:["Java Compiler (javac)","JIT Compiler","Class Loader","Garbage Collector"],ans:1},
+  {q:"Which of these is NOT a valid feature of the Java programming language?",opts:["Architecture-neutral","Explicit Pointer manipulation","Platform independence","Object-Oriented"],ans:1},
+  {q:"What is the default value of a boolean instance variable in Java?",opts:["true","null","false","0"],ans:2},
+  {q:"Which of the following is used to document Java code and can be extracted into HTML files?",opts:["jdb","javadoc","jar","javaw"],ans:1},
+  {q:"What is the result of the expression 10 % 3?",opts:["3","0","1","3.33"],ans:2},
+  {q:"Which statement is true about the break statement?",opts:["It terminates the entire program immediately.","It exits the current loop or switch block.","It skips the current iteration and starts the next one.","It is mandatory in every if-else structure."],ans:1},
+  {q:"Which package is automatically imported into every Java program?",opts:["java.util","java.io","java.lang","java.net"],ans:2},
+  {q:"How do you find the number of elements in an array named data?",opts:["data.size()","data.length()","data.length","data.count"],ans:2},
+  {q:"Which class is used to create a mutable string that is NOT thread-safe?",opts:["String","StringBuilder","StringBuffer","StringTokenizer"],ans:1},
+  {q:"What is the process of wrapping data and methods into a single unit called?",opts:["Inheritance","Polymorphism","Abstraction","Encapsulation"],ans:3},
+  {q:"Which access modifier provides the widest level of visibility?",opts:["protected","public","default","private"],ans:1},
+  {q:"Which keyword is used to inherit a class?",opts:["implements","extends","inherits","super"],ans:1},
+  {q:"Which of these is a checked exception?",opts:["NullPointerException","ArithmeticException","IOException","ArrayIndexOutOfBoundsException"],ans:2},
+  {q:"What is the purpose of the finally block in exception handling?",opts:["To catch specific exceptions.","To throw a new exception.","To execute code regardless of whether an exception occurred.","To define the end of the program."],ans:2},
+  {q:"Which of the following is a functional interface in the java.util.function package?",opts:["Runnable","Predicate","Comparator","Serializable"],ans:1},
+  {q:"Which method is used to start a thread execution?",opts:["run()","init()","start()","execute()"],ans:2},
+  {q:"What does the java.math.BigDecimal class provide?",opts:["Fast integer arithmetic.","Precision for financial calculations.","Complex number operations.","Random number generation."],ans:1},
+  {q:"In Node.js, what is the purpose of the npm tool?",opts:["Compiling JavaScript to C++.","Managing project dependencies and packages.","Running a local database server.","Debugging memory leaks."],ans:1},
+  {q:"Which Spring module provides the core functionality including Dependency Injection?",opts:["Spring AOP","Spring Context","Spring Core","Spring DAO"],ans:2},
+  {q:"What is the output of System.out.println(5 > 3 && 2 < 1);?",opts:["true","false","1","Error"],ans:1},
+  {q:"Where is an object stored in memory when it is created using the new keyword?",opts:["Stack memory","Heap memory","Code segment","Register memory"],ans:1},
+  {q:"Which statement regarding the Scope of Variables is correct?",opts:["Local variables are initialized with default values by the JVM.","Static variables are created every time an object is instantiated.","Instance variables are accessible by static methods directly.","Local variables must be initialized before they are used."],ans:3},
+  {q:"What happens during Auto-boxing in Java?",opts:["Converting a primitive type to its corresponding wrapper class automatically.","Converting a string to an integer automatically.","Converting a subclass object to a superclass reference.","Automatically closing resources in a try-with-resources block."],ans:0},
+  {q:"Which of the following allows an interface to have a method body without breaking existing implementations?",opts:["Static methods","Private methods","Default methods","Abstract methods"],ans:2},
+  {q:"If a class contains at least one abstract method, the class must be declared as:",opts:["final","static","abstract","private"],ans:2},
+  {q:"Which of these is true about Method Overriding?",opts:["The method must have the same name but different parameters.","It occurs within the same class.","The return type must be the same or a covariant type.","It is a form of compile-time polymorphism."],ans:2},
+  {q:"What is Dynamic Method Dispatch?",opts:["A mechanism where a call to an overridden method is resolved at runtime.","A way to call private methods from another class.","The process of overloading constructors.","The way the JVM handles static method calls."],ans:0},
+  {q:"Which keyword is used to call a constructor of the same class?",opts:["super()","this()","new()","object()"],ans:1},
+  {q:"What is an Immutable Class?",opts:["A class that cannot be inherited.","A class whose object's state cannot be changed after creation.","A class that contains only static methods.","A class that cannot be instantiated."],ans:1},
+  {q:"Which exception is thrown when an application attempts to use null where an object is required?",opts:["ClassNotFoundException","IllegalAccessException","NullPointerException","NoSuchMethodException"],ans:2},
+  {q:"How can you create a custom checked exception in Java?",opts:["Extend the RuntimeException class.","Extend the Exception class.","Extend the Error class.","Use the throws keyword only."],ans:1},
+  {q:"What is the difference between throw and throws?",opts:["throw is used in method signatures; throws is used inside the method body.","throw is used to declare an exception; throws is used to actually throw one.","throw is used to explicitly throw an exception; throws is used to declare exceptions a method might throw.","They are interchangeable in Java."],ans:2},
+  {q:"What is the primary advantage of using Generics in Java?",opts:["Increasing the execution speed of the program.","Reducing the memory footprint of objects.","Providing type safety and eliminating the need for explicit casting.","Allowing the use of primitive types in collections."],ans:2},
+  {q:"In the Stream API, which of the following is a Terminal Operation?",opts:["map()","filter()","collect()","sorted()"],ans:2},
+  {q:"What is the difference between Stream.map() and Stream.flatMap()?",opts:["map() is for filtering; flatMap() is for transforming.","map() produces one output for one input; flatMap() can produce multiple outputs for one input.","map() works with primitives; flatMap() works with objects.","There is no functional difference."],ans:1},
+  {q:"Which functional interface takes one argument and returns a boolean value?",opts:["Consumer","Supplier","Predicate","Function"],ans:2},
+  {q:"How does functional programming improve Maintainability?",opts:["By using more lines of code to explain logic.","By emphasizing side effects and state changes.","By encouraging declarative code and reducing boilerplate.","By making all variables global."],ans:2},
+  {q:"What is a Race Condition in multithreading?",opts:["When two threads finish at the same time.","When the output depends on the unpredictable sequence of thread execution.","When a thread is waiting forever for a resource.","When a thread is terminated by the JVM."],ans:1},
+  {q:"The synchronized keyword can be applied to:",opts:["Variables and Classes","Methods and Blocks","Arrays and Interfaces","Only the main method"],ans:1},
+  {q:"Which class in the Java Date-Time API represents a date without time or timezone?",opts:["LocalDateTime","ZonedDateTime","LocalDate","Instant"],ans:2},
+  {q:"What is the role of the Diamond Operator (<>) in Java?",opts:["To perform bitwise XOR operations.","To allow the compiler to infer type arguments for generic classes.","To denote an interface implementation.","To create a new instance of an enum."],ans:1},
+  {q:"Which of the following is true about Marker Interfaces?",opts:["They must contain at least one constant.","They provide a blueprint for functional programming.","They signal to the JVM or compiler that a class has special properties.","They are deprecated since Java 8."],ans:2},
+  {q:"What is Type Erasure in Generics?",opts:["Deleting the code after compilation.","Replacing generic type parameters with their bounds (or Object) at compile time.","Preventing the use of specific types in a list.","Converting all objects to Strings."],ans:1},
+  {q:"Which method of the Thread class is used to make the currently executing thread pause?",opts:["stop()","yield()","wait()","join()"],ans:1},
+  {q:"What is the result of adding an element to a List.of() created collection?",opts:["The list grows in size.","An UnsupportedOperationException is thrown.","The element is ignored.","A compilation error occurs."],ans:1},
+  {q:"In Spring MVC, which component acts as the Front Controller?",opts:["ViewResolver","DispatcherServlet","ModelMap","Controller interface"],ans:1},
+  {q:"What is the Event Loop in Node.js?",opts:["A loop that compiles JavaScript to machine code.","A mechanism that handles asynchronous callbacks.","A tool for managing multiple CPU cores.","A security feature for preventing XSS."],ans:1},
+  {q:"Which operation is used to combine elements of a stream into a single result?",opts:["map()","reduce()","findAny()","peek()"],ans:1},
+  {q:"What is the significance of the volatile keyword?",opts:["It prevents a variable from being modified.","It ensures changes to a variable are visible to all threads immediately.","It makes a method thread-safe automatically.","It speeds up the garbage collection of the variable."],ans:1},
+  {q:"Which interface in the Collection framework does not allow duplicate elements?",opts:["List","Map","Queue","Set"],ans:3},
+  {q:"What is the difference between Error and Exception in Java?",opts:["Errors can be caught, but Exceptions cannot.","Exceptions are for conditions the program should try to catch; Errors are for serious system problems.","Errors are checked; Exceptions are unchecked.","There is no difference; they are both Throwables."],ans:1},
+  {q:"In an if-else ladder, what happens if multiple conditions are true?",opts:["All true blocks are executed.","Only the last true block is executed.","Only the first true block is executed.","A runtime error occurs."],ans:2},
+  {q:"Which of these can be used as a key in a HashMap?",opts:["Any object that implements hashCode() and equals().","Only String objects.","Only primitive data types.","Only objects that implement Comparable."],ans:0},
+  {q:"What is Constructor Overloading?",opts:["Having multiple constructors with the same parameter list.","Having multiple constructors with different parameter lists.","Inheriting a constructor from a superclass.","Calling a constructor from a static method."],ans:1},
+  {q:"Which of the following is NOT a state in the Thread Life Cycle?",opts:["Running","Waiting","Blocked","Deleted"],ans:3},
+  {q:"What does the java.util.function.Supplier interface do?",opts:["It takes an argument and produces nothing.","It takes no arguments and returns a value.","It transforms one type into another.","It consumes a value and prints it."],ans:1},
+  {q:"Which stream method would you use to get only the first 5 elements of a stream?",opts:["skip(5)","limit(5)","filter(5)","distinct(5)"],ans:1},
+  {q:"What is the Superclass of all classes in Java?",opts:["System","Object","Class","Runtime"],ans:1},
+  {q:"Which of the following is a characteristic of Lambda Expressions?",opts:["They must have a name.","They can only be used with interfaces having exactly one abstract method.","They require explicit return types always.","They cannot access local variables."],ans:1},
+  {q:"What is the purpose of Java Wrapper Classes?",opts:["To hide the complexity of the JVM.","To provide a way to use primitive data types as objects.","To wrap multiple classes into a single package.","To speed up arithmetic operations."],ans:1},
+  {q:"Which of these is a valid way to create an array?",opts:["int arr = new int[5];","int arr[] = new int[5];","int arr = {1, 2, 3};","int arr[] = int[5].new;"],ans:1},
+  {q:"What is Short-circuit logic in Java?",opts:["When the JVM stops execution due to a small error.","When the second operand of a logical operator is not evaluated if the result is already determined.","When a loop finishes earlier than expected.","A method to optimize bytecode."],ans:1},
+  {q:"Which method is used to compare two Strings for their content equality?",opts:["==","compareTo()","equals()","isEmpty()"],ans:2},
+  {q:"What is the benefit of using Method Overloading?",opts:["It reduces the execution time.","It allows the program to use the same method name for different types of data.","It is required for inheritance.","It prevents the class from being instantiated."],ans:1},
+  {q:"Which of the following is NOT a part of the JDK?",opts:["Java Compiler","Java Runtime Environment","Java Documentation tool","Microsoft Visual Studio Debugger"],ans:3},
+  {q:"What does IntStream.range(1, 5) produce?",opts:["1, 2, 3, 4, 5","1, 2, 3, 4","2, 3, 4, 5","1, 5"],ans:1},
+  {q:"In Java, can a class implement multiple interfaces?",opts:["No, Java only supports single inheritance.","Yes, and it must implement all methods of all interfaces.","Yes, but only if the interfaces have no methods.","Only if the interfaces are in the same package."],ans:1},
+  {q:"What is a Static Block in Java?",opts:["A block that runs every time an object is created.","A block that runs once when the class is loaded into memory.","A block used to handle exceptions in static methods.","A block that prevents the class from being modified."],ans:1},
+  {q:"Which of the following is true about Virtual Methods in Java?",opts:["All non-static methods are virtual by default.","Only abstract methods are virtual.","Virtual methods cannot be overridden.","You must use the virtual keyword to define one."],ans:0},
+  {q:"What is the purpose of the java.util.Optional class?",opts:["To make variables optional in a class.","To provide a type-level solution for representing optional values instead of null references.","To increase the performance of the Stream API.","To allow methods to return multiple values."],ans:1},
+  {q:"What is the output?",code:"int x = 5;\nSystem.out.println(x++ * ++x);",opts:["25","30","35","42"],ans:2},
+  {q:"What is the output?",code:'String s1 = "Java";\nString s2 = "Java";\nString s3 = new String("Java");\nSystem.out.print((s1 == s2) + " " + (s1 == s3));',opts:["true true","false false","true false","false true"],ans:2},
+  {q:"What will this code print?",code:"try {\n    int a = 10 / 0;\n} catch (ArithmeticException e) {\n    System.out.print(\"Catch \");\n} finally {\n    System.out.print(\"Finally\");\n}",opts:["Catch","Finally","Catch Finally","ArithmeticException"],ans:2},
+  {q:"What is the output of the following snippet?",code:'List<String> list = Arrays.asList("a", "b", "c");\nlist.stream().peek(System.out::print).findFirst();',opts:["abc","a","No output","Compilation Error"],ans:1},
+  {q:"What is the result of the following?",code:"int[] arr = {1, 2, 3};\nint[] copy = arr;\ncopy[0] = 10;\nSystem.out.println(arr[0]);",opts:["1","10","0","Runtime Exception"],ans:1},
+  {q:"What is the result?",code:"public class Test {\n    static int count = 0;\n    Test() { count++; }\n    public static void main(String[] args) {\n        new Test(); new Test();\n        System.out.println(count);\n    }\n}",opts:["0","1","2","Compilation Error"],ans:2},
+  {q:"What is the output?",code:'String str = "Hello";\nstr.concat(" World");\nSystem.out.println(str);',opts:["Hello World","Hello","World","Runtime Error"],ans:1},
+  {q:"What happens here?",code:"Integer i1 = 100;\nInteger i2 = 100;\nInteger i3 = 200;\nInteger i4 = 200;\nSystem.out.print((i1 == i2) + \" \" + (i3 == i4));",opts:["true true","false false","true false","false true"],ans:2},
+  {q:"What will be the output?",code:"Stream.of(1, 2, 3)\n      .filter(n -> n % 2 == 0)\n      .map(n -> n * n)\n      .forEach(System.out::print);",opts:["149","4","2","123"],ans:1},
+  {q:"What does this return?",code:"public int check() {\n    try {\n        return 1;\n    } finally {\n        return 2;\n    }\n}",opts:["1","2","3","Compilation Error"],ans:1},
+  {q:"Output of the following?",code:'interface A { default void msg(){System.out.print("A");} }\ninterface B { default void msg(){System.out.print("B");} }\nclass C implements A, B {\n    public void msg() { A.super.msg(); }\n}\nnew C().msg();',opts:["A","B","AB","Compilation Error"],ans:0},
+  {q:"What is the result?",code:"List<Integer> list = List.of(1, 2, 3);\nlist.forEach(n -> n = n + 1);\nSystem.out.println(list.get(0));",opts:["1","2","3","4"],ans:0},
+  {q:"Output?",code:"int a = 1;\nswitch(a) {\n    case 1: System.out.print(\"1\");\n    case 2: System.out.print(\"2\");\n    default: System.out.print(\"D\");\n}",opts:["1","12","12D","1D"],ans:2},
+  {q:"What is the result of the following?",code:"for(int i=0; i<3; i++) {\n    if(i==1) continue;\n    System.out.print(i);\n}",opts:["012","02","0","12"],ans:1},
+  {q:"What will this print?",code:'class Parent { void show() { System.out.print("P"); } }\nclass Child extends Parent { void show() { System.out.print("C"); } }\nParent obj = new Child();\nobj.show();',opts:["P","C","PC","Compilation Error"],ans:1},
+  {q:"What is the output?",code:'System.out.println("Result: " + 10 + 20);',opts:["Result: 30","Result: 1020","Error","Result: 10 20"],ans:1},
+  {q:"Output? (Assume val=20 line is uncommented)",code:"int val = 10;\nRunnable r = () -> System.out.println(val);\n// val = 20; // uncommented\nr.run();",opts:["10","20","Compilation Error if val is modified","Runtime Error"],ans:2},
+  {q:"Result?",code:'String s = "123";\nint i = Integer.parseInt(s);\nSystem.out.println(i + 1);',opts:["1231","124","122","Error"],ans:1},
+  {q:"Output?",code:"byte b = 10;\nb = b + 1;\nSystem.out.println(b);",opts:["11","10","Compilation Error (possible loss of precision)","Runtime Error"],ans:2},
+  {q:"What is printed?",code:"System.out.println(Math.floor(-2.1));",opts:["-2.0","-3.0","-2.1","-2"],ans:1},
+  {q:"Why is the Functional Programming style often considered more readable for data processing?",opts:["It avoids the use of objects entirely.","It uses loops which are more familiar to developers.","It uses declarative logic that describes 'what' to do rather than 'how' to do it.","It prevents the use of comments."],ans:2},
+  {q:"What is the implication of using a Parallel Stream on a small dataset?",opts:["Significant performance boost.","No change in performance.","Potential performance overhead due to thread management.","Data loss."],ans:2},
+  {q:"Which of the following best describes Dependency Injection?",opts:["A way to inject viruses into a Java application.","A design pattern where an object receives its dependencies from an external source rather than creating them.","A method to link different JAR files.","A technique to increase the size of the heap memory."],ans:1},
+  {q:"What is the impact of making a class final in terms of design?",opts:["It makes the class more flexible.","It ensures the class cannot be customized via inheritance (Immutability/Security).","It allows the class to be used in static contexts only.","It speeds up the compilation process by 50%."],ans:1},
+  {q:"How does the Try-with-resources statement improve code quality?",opts:["It catches more exceptions than a normal try block.","It automatically closes resources (like files) to prevent memory leaks.","It makes the code run faster.","It allows the use of multiple catch blocks."],ans:1},
+  {q:"What is the primary purpose of the java.util.concurrent package?",opts:["To provide basic math functions.","To provide high-level utility classes for concurrent programming (like ThreadPools).","To handle network connections.","To manage the Java Garbage Collector."],ans:1},
+  {q:"In the context of the Java API, why is java.lang automatically imported?",opts:["It contains very large classes.","It contains classes fundamental to the design of the language (like String, Math, Object).","It is a legacy feature from C++.","To save memory."],ans:1},
+  {q:"What is the core benefit of using Interfaces over Abstract Classes for polymorphism?",opts:["Interfaces can have constructors.","A class can implement multiple interfaces, allowing for multiple inheritance of behavior.","Interfaces are faster to execute.","Abstract classes are deprecated."],ans:1},
+  {q:"Why should you avoid using System.gc() in your code?",opts:["It deletes the source code.","It is only a hint to the JVM, and the overhead might actually decrease performance.","It requires a special license to use.","It only works on Windows."],ans:1},
+  {q:"How does the Encapsulation pillar support the Open-Closed Principle?",opts:["By making all variables public.","By hiding internal implementation details, allowing for changes without affecting the callers.","By preventing any changes to the code.","By requiring all methods to be static."],ans:1}
+];
+
+// ============================================================
+//  PYTHON QUESTIONS (100)
+// ============================================================
+const PYTHON_QUESTIONS = [
+  {q:"Which of the following is a valid variable name in Python?",opts:["2variable","var_2","var-2","global"],ans:1},
+  {q:"What is the result of 10 // 3 in Python 3?",opts:["3.333","3.0","3","1"],ans:2},
+  {q:"Which function is used to get the memory address of an object?",opts:["address()","location()","id()","ref()"],ans:2},
+  {q:"What is the default return type of the input() function?",opts:["int","float","str","list"],ans:2},
+  {q:"Which of these is an Identity Operator?",opts:["==","is","in","+="],ans:1},
+  {q:"What will bool(0.0) evaluate to?",opts:["True","False","None","Error"],ans:1},
+  {q:"How do you start a multi-line comment in Python?",opts:["/*","###","'''","//"],ans:2},
+  {q:"Which operator is used for exponentiation (x^y)?",opts:["^","**","//","exp()"],ans:1},
+  {q:"In a for loop, what does the continue statement do?",opts:["Stops the entire loop.","Skips the current iteration and moves to the next.","Restarts the loop from the beginning.","Exits the current function."],ans:1},
+  {q:"Which data type is used to store a collection of unique elements?",opts:["list","tuple","set","dictionary"],ans:2},
+  {q:'What is the output of len(["apple", "banana", "cherry"][1:2])?',opts:["1","2","3","Error"],ans:0},
+  {q:"Which method is used to remove a specific value from a list?",opts:["pop()","delete()","remove()","discard()"],ans:2},
+  {q:'How do you access the value "v" from d = {"k": "v"}?',opts:['d[0]','d.value()','d["k"]','d.get(0)'],ans:2},
+  {q:"What does the range(5) function generate?",opts:["[0, 1, 2, 3, 4, 5]","[1, 2, 3, 4, 5]","[0, 1, 2, 3, 4]","[1, 2, 3, 4]"],ans:2},
+  {q:"Which keyword is used to create a function?",opts:["func","define","def","lambda"],ans:2},
+  {q:"What is the index of the last element in a list of length N?",opts:["N","N+1","N-1","-0"],ans:2},
+  {q:"Which of these is NOT a core data type in Python?",opts:["Lists","Class","Tuples","Dictionaries"],ans:1},
+  {q:"What is the result of \"Python\"[::-1]?",opts:["P","n","nohtyP","Python"],ans:2},
+  {q:"Which statement is used if no action is needed in a block (placeholder)?",opts:["stop","wait","pass","skip"],ans:2},
+  {q:"What is the value of x after x = 5; x += 3 * 2?",opts:["16","11","13","10"],ans:1},
+  {q:"Which string method checks if all characters are alphabetic?",opts:["isalpha()","isnumeric()","isalnum()","ischar()"],ans:0},
+  {q:"What is 'tuple unpacking'?",opts:["Converting a tuple to a list.","Assigning tuple elements to multiple variables in one line.","Removing all elements from a tuple.","Deleting the tuple from memory."],ans:1},
+  {q:"A dictionary key must be:",opts:["A string.","Mutable.","Immutable.","An integer."],ans:2},
+  {q:"What happens if you try to change an element in a tuple?",opts:["The element changes successfully.","A TypeError is raised.","A new tuple is automatically created.","The change is ignored."],ans:1},
+  {q:"The re.search() function:",opts:["Matches only at the beginning of the string.","Matches the entire string only.","Scans through a string, looking for the first location where the regex pattern produces a match.","Returns a list of all matches."],ans:2},
+  {q:"In OOP, what is 'Inheritance'?",opts:["Hiding data from the user.","Creating a new class using properties of an existing class.","Defining multiple methods with the same name.","Creating an instance of a class."],ans:1},
+  {q:"Which method is called automatically when an object is created?",opts:["__start__","__init__","__new__","__main__"],ans:1},
+  {q:"Data Hiding in Python is achieved by:",opts:["Using the private keyword.","Starting a variable name with double underscores (__).","Using the hide decorator.","Placing the class in a separate file."],ans:1},
+  {q:"What does the @property decorator do?",opts:["Makes a method behave like an attribute.","Prevents a method from being inherited.","Allows a method to be called without self.","Deletes an attribute from a class."],ans:0},
+  {q:"In Exception Handling, which block is used to catch the error?",opts:["catch","try","except","error"],ans:2},
+  {q:"A finally block executes:",opts:["Only if an error occurs.","Only if no error occurs.","Always, regardless of whether an error occurred.","Only if the try block has a return statement."],ans:2},
+  {q:"What is a 'Lambda' function?",opts:["A function that can only be used in OOP.","An anonymous, one-line function.","A function used for database connections.","A built-in function for mathematical operations."],ans:1},
+  {q:"Which NumPy function is used to create an array of zeros?",opts:["np.empty()","np.zeros()","np.nulls()","np.void()"],ans:1},
+  {q:"In Pandas, what is a DataFrame?",opts:["A 1D array of data.","A 2D labeled data structure with columns of potentially different types.","A type of list that cannot be changed.","A tool used only for plotting."],ans:1},
+  {q:"Which library is primarily used for scientific computing and optimization?",opts:["Pandas","NumPy","SciPy","Matplotlib"],ans:2},
+  {q:"To prevent SQL injection when using DBs in Python, you should:",opts:["Use string formatting (%s).","Use parameterized queries.","Encrypt the database.","Never use the execute() method."],ans:1},
+  {q:"The global keyword is used to:",opts:["Define a variable that can be accessed anywhere in the world.","Modify a variable outside the current scope.","Import a module from the internet.","Declare a variable that cannot be changed."],ans:1},
+  {q:"What is 'Method Overriding'?",opts:["Having two methods with the same name in the same class.","A subclass providing a specific implementation of a method already defined in its superclass.","Deleting a method from a parent class.","Calling a method using the super() keyword."],ans:1},
+  {q:"Which of the following is a 'Mutable' data type?",opts:["String","Tuple","List","Integer"],ans:2},
+  {q:"The dir() function is used to:",opts:["Find the current working directory.","List all properties and methods of an object.","Delete a directory from the system.","Create a new dictionary."],ans:1},
+  {q:"What is the purpose of the nonlocal keyword?",opts:["To access global variables.","To access variables in the nearest enclosing scope (not global).","To make a variable accessible to other files.","To prevent a variable from being modified."],ans:1},
+  {q:"In Regex, what does the + quantifier mean?",opts:["0 or more occurrences.","1 or more occurrences.","Exactly 1 occurrence.","Optional (0 or 1)."],ans:1},
+  {q:"Which clause in a try...except block runs if NO exception was raised?",opts:["finally","else","then","catch"],ans:1},
+  {q:"A 'Decorator' in Python is:",opts:["A way to add comments to code.","A function that takes another function and extends its behavior.","A tool for designing graphical user interfaces.","A specific type of class constructor."],ans:1},
+  {q:"What is 'Broadcasting' in NumPy?",opts:["Sending data over a network.","How NumPy treats arrays with different shapes during arithmetic operations.","Converting a 1D array into a 2D array.","Printing an array to the console."],ans:1},
+  {q:"Which Pandas method is used to handle missing data by filling it with a value?",opts:["dropna()","fillmissing()","fillna()","replace()"],ans:2},
+  {q:"What does the cursor.execute() method do in database programming?",opts:["Connects to the database.","Saves the changes permanently.","Prepares and runs an SQL command.","Closes the connection."],ans:2},
+  {q:"What is the main difference between a List and a Tuple?",opts:["Lists are faster.","Tuples are mutable, Lists are not.","Lists are mutable, Tuples are not.","There is no difference."],ans:2},
+  {q:"Which of these is a 'Class Method' decorator?",opts:["@staticmethod","@classmethod","@property","@instancemethod"],ans:1},
+  {q:"The __str__ method is used to:",opts:["Convert a string to an integer.","Define the informal string representation of an object.","Concatenate two strings.","Delete a string from memory."],ans:1},
+  {q:"What is 'Duck Typing'?",opts:["A way to define classes that inherit from 'Bird'.","Determining if an object can be used for a purpose based on its methods/properties, not its type.","Checking the type of an object using type().","A strict type-checking system."],ans:1},
+  {q:"In Regex, what does \\d represent?",opts:["Any character.","Any digit.","Any whitespace.","Any word character."],ans:1},
+  {q:"What is 'Pickling' in Python?",opts:["Compressing a file.","Serializing and de-serializing a Python object structure.","Deleting temporary files.","Improving code performance."],ans:1},
+  {q:"Which Pandas function is used to read a CSV file?",opts:["read_file()","read_csv()","get_csv()","open_csv()"],ans:1},
+  {q:"In NumPy, ndim represents:",opts:["The number of elements.","The size of the first dimension.","The number of dimensions (axes) of the array.","The data type of elements."],ans:2},
+  {q:"The logging module levels in order of increasing severity are:",opts:["DEBUG, INFO, WARNING, ERROR, CRITICAL","INFO, DEBUG, WARNING, ERROR, CRITICAL","WARNING, ERROR, DEBUG, INFO, CRITICAL","CRITICAL, ERROR, WARNING, INFO, DEBUG"],ans:0},
+  {q:"What is an 'Iterator'?",opts:["A type of loop.","An object that contains a countable number of values and can be traversed.","A function that returns multiple values.","A list that cannot be sorted."],ans:1},
+  {q:"The super() function is used to:",opts:["Call the parent class's methods.","Make a class run faster.","Access global variables.","Terminate a program."],ans:0},
+  {q:"Which of the following creates a 'Deep Copy'?",opts:["list1 = list2","list1 = list2.copy()","import copy; list1 = copy.deepcopy(list2)","list1 = list(list2)"],ans:2},
+  {q:"What is 'Encapsulation'?",opts:["Inheriting from multiple classes.","Wrapping data and methods into a single unit (class).","Running multiple loops at once.","Printing data in a specific format."],ans:1},
+  {q:"What does the zip() function do?",opts:["Compresses a file to .zip format.","Aggregates elements from multiple iterables into tuples.","Sorts a list in descending order.","Joins two strings with a delimiter."],ans:1},
+  {q:"In Regex, ^ matches:",opts:["The end of a string.","Any character.","The beginning of a string.","A space character."],ans:2},
+  {q:"Which NumPy attribute gives the total number of elements in the array?",opts:["shape","size","length","count"],ans:1},
+  {q:"df.iloc[0:5] in Pandas selects:",opts:["The first 5 columns.","Rows with index labels 0 to 5.","The first 5 rows (integer-based indexing).","Rows where the value is between 0 and 5."],ans:2},
+  {q:"A 'Docstring' is used for:",opts:["Converting data to a string.","Documenting a module, function, class, or method.","Printing messages to the console.","Storing database credentials."],ans:1},
+  {q:"What is 'MRO' in Python?",opts:["Method Range Order","Multiple Resource Object","Method Resolution Order","Main Run Object"],ans:2},
+  {q:"Which of these is a 'Generator' object creator?",opts:["yield","return","break","continue"],ans:0},
+  {q:"What is the purpose of pip?",opts:["To write Python code.","To install and manage Python packages.","To debug Python scripts.","To connect to a database."],ans:1},
+  {q:"In OOP, 'Polymorphism' allows:",opts:["Objects of different classes to be treated as objects of a common superclass.","A class to have only one instance.","Variables to be private.","Functions to be defined inside other functions."],ans:0},
+  {q:"Which module is used to work with regular expressions?",opts:["regex","re","reg","exp"],ans:1},
+  {q:"What is the output?",code:"x = [1, 2, 3]\ny = x\ny.append(4)\nprint(len(x))",opts:["3","4","0","Error"],ans:1},
+  {q:"What is the output?",code:"def fn(a, b=[]):\n    b.append(a)\n    return b\nprint(fn(1), fn(2))",opts:["[1] [2]","[1] [1, 2]","[2] [2]","[1, 2] [1, 2]"],ans:1},
+  {q:"What is the output?",code:'s = "Python"\nprint(s[1:4:2])',opts:['"yh"','"yo"','"ph"','"ytho"'],ans:0},
+  {q:"What is the output?",code:"res = [x**2 for x in range(3)]\nprint(res)",opts:["[1, 4, 9]","[0, 1, 4]","[0, 1, 2]","[1, 2, 3]"],ans:1},
+  {q:"What is the output?",code:"a = (1, 2)\nb = (3, 4)\nc = a + b\nprint(c)",opts:["(4, 6)","((1, 2), (3, 4))","(1, 2, 3, 4)","Error"],ans:2},
+  {q:"What is the output?",code:'class Parent:\n    def msg(self): print("P")\nclass Child(Parent):\n    def msg(self): print("C")\nobj = Child()\nsuper(Child, obj).msg()',opts:["C","P","Error","CP"],ans:1},
+  {q:"What is the output?",code:'d = {"a": 1, "b": 2}\nprint(d.get("c", 3))',opts:["None","Error","3","0"],ans:2},
+  {q:"What is the output?",code:"x = 10\ndef change():\n    global x\n    x = 20\nchange()\nprint(x)",opts:["10","20","None","Error"],ans:1},
+  {q:"What is the output?",code:"print(list(map(lambda x: x*2, [1, 2])))",opts:["[1, 2, 1, 2]","[2, 4]","[1, 4]","[2, 2]"],ans:1},
+  {q:"What is the output?",code:"try:\n    print(1 / 0)\nexcept ZeroDivisionError:\n    print(\"Zero\")\nfinally:\n    print(\"End\")",opts:["Zero","End","Zero End","Error"],ans:2},
+  {q:"What is the output?",code:"import numpy as np\na = np.array([1, 2, 3])\nprint(a * 2)",opts:["[1, 2, 3, 1, 2, 3]","[2, 4, 6]","[3, 4, 5]","Error"],ans:1},
+  {q:"What is the output?",code:"s = {1, 2, 2, 3}\nprint(len(s))",opts:["4","3","2","Error"],ans:1},
+  {q:"What is the output?",code:"def test(a, b=5, c=10):\n    return a + b + c\nprint(test(1, c=2))",opts:["16","8","13","Error"],ans:1},
+  {q:"What is the output?",code:'x = "abc"\ny = "abc"\nprint(x is y)',opts:["True","False","None","Error"],ans:0},
+  {q:"What is the output?",code:"data = [1, 2, 3, 4, 5]\nprint(data[-3:])",opts:["[1, 2, 3]","[3, 4, 5]","[4, 5]","[1, 2]"],ans:1},
+  {q:"What is the output?",code:"class A:\n    def __init__(self, val):\n        self.__v = val\nobj = A(5)\nprint(obj._A__v)",opts:["5","Error","None","__v"],ans:0},
+  {q:"What is the output?",code:"a = [1]\nb = a\na = [2]\nprint(b)",opts:["[1]","[2]","[1, 2]","Error"],ans:0},
+  {q:"What is the output?",code:"import pandas as pd\ns = pd.Series([10, 20], index=['a', 'b'])\nprint(s['b'])",opts:["0","10","20","b"],ans:2},
+  {q:"What is the output?",code:"def outer():\n    x = \"local\"\n    def inner():\n        nonlocal x\n        x = \"nonlocal\"\n    inner()\n    return x\nprint(outer())",opts:["local","nonlocal","Error","None"],ans:1},
+  {q:"What is the output?",code:'print("A" > "B")',opts:["True","False","0","Error"],ans:1},
+  {q:"If a database connection is opened but never closed:",opts:["The database will delete itself.","It can lead to 'Connection Leaks' and exhaust server resources.","Python will close it automatically immediately after the execute call.","It makes the program run faster."],ans:1},
+  {q:"Why is NumPy usually faster than standard Python lists for numerical data?",opts:["It uses more memory.","It is written in C and uses contiguous memory blocks.","It doesn't support loops.","It is a newer library."],ans:1},
+  {q:'Using with open("file.txt", "r") as f: is better than f = open(...) because:',opts:['It opens the file in "super" mode.',"It automatically closes the file even if an exception occurs.","It reads the file faster.","It encrypts the data."],ans:1},
+  {q:"What is the consequence of defining a mutable object (like a list) as a default argument in a function?",opts:["It will be reset to empty every time the function is called.","The same list object is shared across all function calls that don't provide an argument.","Python will throw a SyntaxError.","It prevents the function from returning any value."],ans:1},
+  {q:"When using Pandas, which operation is more memory efficient for large datasets?",opts:["Loading the entire CSV at once.","Reading the file in chunks using the chunksize parameter.","Converting the DataFrame to a list immediately.","Using for loops to read one line at a time."],ans:1},
+  {q:"In OOP, if you don't define an __init__ method in a child class:",opts:["The program will crash.","The parent's __init__ method is automatically called when an object is created.","No object can be created.","The child class will have no attributes."],ans:1},
+  {q:"What is the risk of using eval() on user input?",opts:["It slows down the computer.","It can execute malicious code on your system.","It only works with integers.","It deletes the variable."],ans:1},
+  {q:"In a high-performance application, why would you use a Generator instead of a List?",opts:["Generators are easier to write.","Generators use less memory because they yield items one at a time (lazy evaluation).","Lists cannot be used in for loops.","Generators are always faster than lists for small data."],ans:1},
+  {q:"What happens if you call commit() on a database connection?",opts:["It closes the connection.","It rolls back the changes.","It saves all current transaction changes to the database.","It deletes the temporary table."],ans:2},
+  {q:"If you need to perform complex mathematical integration or Fourier transforms, which library is best?",opts:["Pandas","SciPy","JSON","Logging"],ans:1}
+];
+
+// ============================================================
+//  ADVANCED EXPLANATIONS
+// ============================================================
+const ADV_EXPLANATIONS = {
+  'java-adv': {
+    1:"ZGC (Z Garbage Collector) is engineered for ultra-low pause times (sub-millisecond) by doing almost all its work concurrently with application threads.",
+    2:"The 'happens-before' relationship in the Java Memory Model guarantees that memory writes by one action are visible to another — it's the foundation of thread-safe visibility.",
+    3:"Type erasure replaces generic type parameters with their upper bound (Object if unbounded) at compile time, keeping the bytecode backward-compatible with pre-generics code.",
+    4:"Liskov Substitution Principle (LSP): objects of a subclass must be usable anywhere the superclass is expected without altering program correctness.",
+    5:"invokedynamic (Java 7) defers method linkage to runtime via a bootstrap method, enabling dynamic languages on the JVM and powering lambda expressions (Java 8).",
+    6:"PhantomReference is enqueued after the object is finalized and physically removed. It's used for post-mortem cleanup, unlike WeakReference (cleared before GC) or SoftReference.",
+    7:"The Unnamed Module holds all classes on the classpath that don't belong to a named module — Java 9's compatibility layer so pre-module code keeps working.",
+    8:"CyclicBarrier makes threads wait at a barrier point until all parties arrive, then releases them together. CountDownLatch is one-shot; CyclicBarrier is reusable.",
+    9:"Double-Checked Locking reduces synchronization overhead in lazy initialization: check the field without locking, then check again inside the synchronized block.",
+    10:"A nested static class has no implicit reference to its outer class instance. An inner (non-static) class does, which can cause memory leaks.",
+    11:"When two interfaces provide conflicting default methods, the implementing class must explicitly override the method to resolve the ambiguity — compiler enforces this.",
+    12:"transient marks a field to be excluded from serialization. When the object is deserialized, transient fields get default values.",
+    13:"Work-Stealing: idle threads steal tasks from the tail of busy threads' deques, maximizing CPU utilization in the Fork/Join framework.",
+    14:"ReentrantLock offers timed locking, interruptible locking, fairness policy, and Condition variables — features not available with the synchronized keyword.",
+    15:"Default methods allow interfaces to add new methods without breaking all existing implementing classes — crucial for evolving the Java Collections API in Java 8.",
+    16:"Optional.flatMap() expects the mapper to return an Optional, preventing Optional<Optional<T>> nesting. map() wraps the result in Optional automatically.",
+    17:"Bootstrap ClassLoader is the root loader, written in native code, that loads the core JDK classes (rt.jar / java.base module) before anything else.",
+    18:"Cohesion measures how closely the responsibilities within a single module are related. High cohesion (one clear purpose) is desirable; low cohesion means the class is doing too much.",
+    19:"The Constant Pool is a table in the .class file holding symbolic references to classes, methods, fields, and literal constants used by the bytecode.",
+    20:"Comparable defines the 'natural ordering' of a class via compareTo(). Comparator defines an external ordering strategy.",
+    21:"intern() returns the canonical string pool reference. Since 'Java' is already in the pool, s1 and s2 point to the same object → true.",
+    22:"reduce(identity, accumulator): starts at 10, then adds 1,2,3,4,5 → 10+15 = 25.",
+    23:"Static blocks run once on class load: S. Each object creation runs instance block then constructor: IC. Two objects → S + IC + IC = SICIC.",
+    24:"ofNullable(null) gives empty Optional. orElse('A') returns 'A'; orElseGet(() -> 'B') returns 'B'. Output: A B.",
+    25:"List.of() creates an immutable list. Any structural modification throws UnsupportedOperationException.",
+    26:"x=10: outer ternary (10>5) → true, inner ternary (10<10) → false → 'B'.",
+    27:"Java picks the most specific applicable overload. String is more specific than Object, so method(String) is called.",
+    28:"run() executes on the current thread (no new thread). start() spawns a new thread. Calling start() again on an already-started thread throws IllegalThreadStateException.",
+    29:"computeIfPresent only runs if the key exists. 'A' exists → value becomes 2. 'B' doesn't exist → no change. Map size stays 1, map.get('A') = 2.",
+    30:"a++ uses 5 then becomes 6; ++a increments to 7. b = 5 + 7 = 12.",
+    31:"Removing from an ArrayList during an enhanced for-loop triggers ConcurrentModificationException because the iterator detects structural modification.",
+    32:"Double.MIN_VALUE is the smallest positive double (~4.9e-324), not the most negative. So it is greater than 0 → true.",
+    33:"Static methods are resolved by reference type, not runtime type (no virtual dispatch). Base b = new Derived(); b.show() calls Base.show() → 'B'.",
+    34:"String literal concatenation of constants is resolved at compile time to a single literal 'Java', placed in the pool → s1 == s2 is true.",
+    35:"In a multi-catch, one type cannot be a supertype of another in the same catch clause. Exception is a supertype of IOException → compile error.",
+    36:"10 / 3.0 is double division (one operand is double) → 3.3333333333333335 (standard IEEE 754).",
+    37:"Exceptions thrown inside submit() are captured inside the Future. The calling thread isn't affected and prints 'Done'. The exception is only visible when Future.get() is called.",
+    38:"127 is within Integer cache range (-128 to 127) → x==y is true. 128 is outside → new objects → a==b is false. Output: true false.",
+    39:"Streams process elements vertically (one at a time through the pipeline). Each of the 5 elements hits filter (F). Only 'a2' passes, so map (M) and forEach (E) run once: F F F F F M E.",
+    40:"Interface fields are implicitly public static final. Trying to assign Q.x = 20 would be a compile error. Q.x remains 10.",
+    41:"strip() removes Unicode whitespace. '  '.strip() → empty string ''. isEmpty() → true; isBlank() → true.",
+    42:"Math.round() adds 0.5 and floors. 2.5+0.5=3.0→3; -2.5+0.5=-2.0→-2. Output: 3 -2.",
+    43:"CompletableFuture runs asynchronously. Without blocking (join/get), main thread may exit before printing. In most JVM demos it prints 'Hello World', but it's technically non-deterministic.",
+    44:"'Apple'.length() = 5 which is NOT > 5 → p1 is false → p1.and(p2) short-circuits → false.",
+    45:"arr has indices 0-4. arr[5] is out of bounds → ArrayIndexOutOfBoundsException.",
+    46:"'A' + 'B' is char arithmetic: 65 + 66 = 131 (int). Then + 10 = 141. But 'A' + 'B' in string concat: 'A' is String, 'B' is char → 'AB', then + 10 → 'AB10'.",
+    47:"var infers ArrayList<String> at declaration. The commented reassignment to LinkedList would be a compile error because var locks to the inferred type. The active code prints 'Java'.",
+    48:"5 & 3 = 101 & 011 = 001 = 1 in decimal. toBinaryString(1) = '1'.",
+    49:"l1 is Long (64-bit). 100 is an Integer (32-bit). Long.equals(Integer) returns false because types don't match.",
+    50:"Day.MON is the first enum constant, so its ordinal() is 0.",
+    51:"[[]] * 3 creates a list with 3 references to the SAME inner list. Appending to x[0] appends to all three → [[5],[5],[5]].",
+    52:"The closure captures a reference to x in outer()'s scope via nonlocal. Each call to f() increments the shared x: 15 then 20.",
+    53:"a[:] is a shallow copy → a is b is False, but contents are equal → a == b is True.",
+    54:"res = {1:1, 2:4, 3:9}. res[2] = 4.",
+    55:"B.__init__ doesn't call super().__init__(), so A's __init__ never runs and self.x is never set. hasattr(obj,'x') → False.",
+    56:"Default mutable argument y=[] is shared. fn(1) → y=[1]. fn(2) → same y, appends 2 → [1,2].",
+    57:"axis=0 sums column-wise: [1+3, 2+4] = [4, 6].",
+    58:"'python'[::-2]: start=end(n), step=-2. Indices: 5('n'), 3('h'), 1('y') → 'nhy'.",
+    59:"d2 = d1.copy() is a shallow copy. d2['a'] = 2 rebinds the key in d2 only. d1['a'] is still 1.",
+    60:"raise Exception('A') is caught. print(e) prints 'A'. finally always runs, prints 'B'. Output: A B.",
+    61:"filter(None, iterable) keeps only truthy values. 0, False, '' are falsy → [1, 2].",
+    62:"Tuple swap: x, y = y, x. Right side evaluated first as (10, 5). x=10.",
+    63:"Python 3 uses banker's rounding (round half to even). round(2.5)→2 (rounds to even), round(3.5)→4 (rounds to even). Output: 2 4.",
+    64:"a.extend([3,4]) adds elements in-place. a = [1,2,3,4]. len(a) = 4.",
+    65:"format(obj) calls __format__ which by default calls __str__. __str__ returns 'A' → prints 'A'.",
+    66:"df has 2 rows, 2 columns → shape = (2, 2).",
+    67:"Tuples are immutable in structure, but the list inside is mutable. x[2].append(5) mutates the list inside → x = (1, 2, [3, 4, 5]).",
+    68:"all elements are falsy (0, '', [], False). any() returns False.",
+    69:"gen() yields 1 then 2. next(g) gets 1, next(g) gets 2. Output: 1 2.",
+    70:"bool('False') → non-empty string → True. The string 'False' is not the boolean False.",
+    71:"Sets store unique values. Adding 1 again has no effect. len = 3.",
+    72:"Short strings like 'Hello' are interned by Python. Both names point to the same object → is returns True.",
+    73:"type is its own metaclass. type(type) → <class 'type'>.",
+    74:"list.pop(1) removes and returns the element at index 1, which is 2.",
+    75:"all([]) → True by vacuous truth — there are no elements to contradict it.",
+    76:"math.floor(-3.1) rounds toward negative infinity → -4.",
+    77:"String * int repeats the string. '123' * 2 = '123123'.",
+    78:"d.get(3, 'c') returns 'c' as the default since key 3 doesn't exist.",
+    79:"Python supports chained comparisons. 1 < 2 < 3 is equivalent to (1<2) and (2<3) → True.",
+    80:"*args collects all positional arguments into a tuple. sum((1,2,3)) = 6."
+  },
+  'python-adv': {
+    1:"ZGC explanation — see Java Advanced. For Python: The GIL is a mutex in CPython that allows only one thread to execute Python bytecode at a time, limiting true parallel CPU-bound execution.",
+    2:"MRO uses C3 linearization to determine the order in which Python searches base classes for a method. You can inspect it via ClassName.__mro__.",
+    3:"__getattribute__ is always called on every attribute access. __getattr__ is a fallback, only called when normal lookup fails (attribute not found). Override __getattribute__ with care — infinite recursion is easy.",
+    4:"Reference counting increments a counter when a reference is created and decrements it when removed. When it hits zero, memory is freed immediately.",
+    5:"In Python, classes are objects too. A metaclass is the class of a class — type is the default metaclass. They control class creation.",
+    6:"Coroutines (defined with async def or using yield) can pause execution and resume later, making them ideal for cooperative multitasking in async I/O.",
+    7:"__slots__ replaces the per-instance __dict__ with a fixed-size array, reducing memory overhead significantly for classes with many instances.",
+    8:"Monkey patching dynamically replaces or adds attributes/methods to a class or module at runtime — useful in testing (mocking) and hot-patching.",
+    9:"LEGB: Python looks up names in Local → Enclosing → Global → Built-in scope order.",
+    10:"functools.wraps copies the wrapped function's __name__, __doc__, and other metadata to the wrapper, so introspection tools see the original function's info.",
+    11:"Python's cyclic garbage collector uses generational collection to detect and break reference cycles that reference counting cannot handle alone.",
+    12:"Duck typing: if an object has the required methods/attributes, it can be used regardless of its actual class — 'If it walks like a duck and quacks like a duck, it is a duck.'",
+    13:"Shallow copy copies the outer container but not nested objects (references are shared). Deep copy recursively copies everything.",
+    14:"A descriptor implements __get__, __set__, and/or __delete__. Python's property, classmethod, and staticmethod are all built on descriptors.",
+    15:"Type hints (PEP 484) are annotations for documentation and static analysis tools like mypy. Python remains dynamically typed at runtime.",
+    16:"abc.ABC / @abstractmethod enforces that subclasses implement specific methods, acting like an interface contract.",
+    17:"A closure is a nested function that captures variables from the enclosing scope even after that scope has finished executing.",
+    18:"is checks object identity (same memory address via id()). == checks value equality (calls __eq__).",
+    19:"The walrus operator := assigns a value to a variable as part of an expression, useful in while loops and comprehensions to avoid double evaluation.",
+    20:"Entry points in setup.py/pyproject.toml let a Python function be exposed as a command-line script (e.g., pip install creates the console command).",
+    21:"[[]] * 3 creates three references to the same inner list. Mutating one mutates all → [[5],[5],[5]].",
+    22:"Closures maintain state via nonlocal. Each call to f() increments the same x: first call 15, second call 20.",
+    23:"a[:] is a shallow copy — a different object with equal contents. a is b → False; a == b → True.",
+    24:"Dict comprehension: {1:1, 2:4, 3:9}. res[2] = 4.",
+    25:"B.__init__ doesn't call super().__init__(), so A's __init__ never runs and self.x is never set → hasattr(obj,'x') = False.",
+    26:"Mutable default argument is shared. fn(1) appends to y → [1]. fn(2) appends to same y → [1,2].",
+    27:"axis=0 sums down each column: col0: 1+3=4, col1: 2+4=6 → [4,6].",
+    28:"[::-2] starts from end, steps -2. 'python'[5]='n', [3]='h', [1]='y' → 'nhy'.",
+    29:"d1.copy() is a shallow copy. Rebinding d2['a'] only affects d2. d1['a'] remains 1.",
+    30:"Exception is caught → 'A' printed. finally runs → 'B' printed. Output: A B.",
+    31:"filter(None,...) filters out falsy values. 0, False, '' are falsy. [1, 2] remain.",
+    32:"Simultaneous swap: right side evaluated as tuple (10, 5) first. x gets 10.",
+    33:"Banker's rounding (round half to even): 2.5→2, 3.5→4. Output: 2 4.",
+    34:"extend() adds each element of the iterable. [1,2] + [3,4] = [1,2,3,4]. len = 4.",
+    35:"format() calls __format__, which by default falls back to __str__. Returns 'A'.",
+    36:"DataFrame with 2 rows and 2 columns → shape = (2, 2).",
+    37:"Tuple structure is immutable (can't reassign elements), but the list at index 2 is mutable. append(5) mutates the list in-place → (1, 2, [3, 4, 5]).",
+    38:"any() returns True if at least one element is truthy. All elements (0,'',[], False) are falsy → False.",
+    39:"Generator resumes on each next() call. First next(g) → 1, second → 2. print(1, 2) → '1 2'.",
+    40:"bool('False') — any non-empty string is truthy, regardless of content → True.",
+    41:"Sets reject duplicates. {1,2,3}.add(1) has no effect → len = 3.",
+    42:"Python interns short simple strings (string interning optimization). 'Hello' is likely interned → same object → True.",
+    43:"type is a metaclass — the class of all classes. type(type) → <class 'type'>.",
+    44:"pop(index) removes and returns item at given index. pop(1) returns element at index 1 = 2.",
+    45:"all([]) is vacuously True — no element is False in an empty sequence.",
+    46:"math.floor rounds toward negative infinity. floor(-3.1) = -4.",
+    47:"String * int repeats: '123' * 2 = '123123' (string repetition, not multiplication).",
+    48:"dict.get(key, default) returns default if key is absent. Key 3 is absent → 'c'.",
+    49:"Python chains comparisons. 1 < 2 < 3 means (1<2) and (2<3) → True and True → True.",
+    50:"*args collects all positional arguments into a tuple. sum((1,2,3)) = 6."
+  }
+};
+
+// ============================================================
+//  ADVANCED JAVA QUESTIONS (100)
+// ============================================================
+const JAVA_ADV_QUESTIONS = [
+  // Theory 1-20
+  {q:"Which garbage collection algorithm in Java is specifically designed to minimize pause times by performing most of its work concurrently with the application threads?",opts:["Serial Garbage Collector","Parallel Garbage Collector","G1 (Garbage First) Collector","Z Garbage Collector (ZGC)"],ans:3},
+  {q:"In the context of the Java Memory Model, what is the primary guarantee provided by the 'happens-before' relationship?",opts:["It ensures that all threads execute instructions in the exact same chronological order.","It ensures that memory writes by one specific action are visible to another specific action.","It guarantees that the JVM will never perform any instruction reordering during execution.","It prevents the Garbage Collector from removing objects that are currently in the heap."],ans:1},
+  {q:"What is the effect of 'Type Erasure' on Java Generics during the compilation process?",opts:["It converts all generic classes into multiple specialized classes for each used type.","It removes all generic type information and replaces it with the type's upper bound.","It forces the JVM to perform runtime type checks on every single generic collection.","It prevents the use of primitive types as type arguments in any generic declaration."],ans:1},
+  {q:"Which of the following best describes the 'Liskov Substitution Principle' in Java OOP?",opts:["A class should have only one reason to change, focusing on a single responsibility.","Objects of a superclass should be replaceable with objects of its subclasses without error.","Interfaces should be small and specific to the needs of the clients using them.","High-level modules should not depend on low-level modules; both should depend on abstractions."],ans:1},
+  {q:"How does the invokedynamic instruction (Java 7) differ from invokevirtual?",opts:["It is used exclusively for calling static methods and private constructors in a class.","It allows the linkage between a call site and a method to be deferred until runtime.","It prevents the JVM from performing any method inlining or optimization during execution.","It is the primary mechanism for calling methods on objects that implement multiple interfaces."],ans:1},
+  {q:"What is the purpose of a 'PhantomReference' in Java's reference hierarchy?",opts:["To prevent an object from being garbage collected until the reference is cleared.","To allow an object to be collected only when the JVM is running low on memory.","To schedule post-mortem cleanup actions after an object has been physically removed.","To create a shallow copy of an object that remains visible to all active threads."],ans:2},
+  {q:"In Java 9 and later, what is the 'Unnamed Module'?",opts:["A module that contains all classes provided by the standard Java Runtime Environment.","A module where all classes on the classpath are placed to maintain backward compatibility.","A restricted module that cannot access any other modules in the module system graph.","A module used specifically for testing and debugging internal JVM private components."],ans:1},
+  {q:"Which synchronization primitive in java.util.concurrent allows a set of threads to wait for each other to reach a common barrier point?",opts:["CountDownLatch","Semaphore","CyclicBarrier","Exchanger"],ans:2},
+  {q:"What is the 'Double-Checked Locking' pattern primarily used for in Java?",opts:["Reducing the overhead of acquiring a lock by testing the locking criterion first.","Ensuring that a method is executed exactly twice by two different threads.","Preventing multiple threads from accessing different instances of the same class.","Implementing a fail-safe mechanism for distributed database transactions."],ans:0},
+  {q:"How does a 'Nested Static Class' differ from an 'Inner Class' in Java?",opts:["A nested static class has access to the instance variables of the outer class.","An inner class can be instantiated without an instance of the outer class.","A nested static class does not have an implicit reference to an outer class instance.","An inner class cannot contain any methods that are declared as synchronized."],ans:2},
+  {q:"Which mechanism does Java use to handle 'Diamond Problem' conflicts in Multiple Inheritance of behavior via interfaces?",opts:["It throws a compile-time error, forcing the developer to choose one interface.","The class must override the conflicting method to provide its own implementation.","The JVM automatically selects the method from the interface declared first.","It uses a virtual method table to call both implementations in a sequence."],ans:1},
+  {q:"What is the significance of the transient keyword when applied to a class member?",opts:["It indicates that the variable should be stored in the stack rather than the heap.","It prevents the variable from being serialized during the object's persistence.","It ensures that the variable is visible across different JVM instances in a cluster.","It marks the variable as a candidate for aggressive optimization by the JIT compiler."],ans:1},
+  {q:"In the Fork/Join framework, what is the 'Work-Stealing' algorithm?",opts:["Threads steal CPU cycles from other processes to finish their tasks faster.","Idle threads take tasks from the back of the deques of busy threads.","The JVM terminates slow threads and reassigns their tasks to faster ones.","Tasks are moved from the heap to the stack to reduce memory contention."],ans:1},
+  {q:"What is the primary difference between ReentrantLock and the synchronized keyword?",opts:["ReentrantLock is always faster than synchronized in all contention scenarios.","ReentrantLock provides features like fairness policies and interruptible locking.","synchronized allows for multiple locks to be held by the same thread simultaneously.","ReentrantLock is managed by the JVM, while synchronized is managed by the OS."],ans:1},
+  {q:"Which of the following is true regarding 'Default Methods' in Java interfaces?",opts:["They are implicitly final and cannot be overridden by implementing classes.","They allow interfaces to evolve without breaking existing client implementations.","They can access private instance variables of any class that implements the interface.","They must be declared as static if the interface contains more than one method."],ans:1},
+  {q:"How does Optional.flatMap() differ from Optional.map()?",opts:["flatMap returns a nested Optional, while map flattens the result automatically.","map is used for transformation, while flatMap is used exclusively for filtering.","flatMap expects the mapping function to return an Optional and prevents nesting.","map can only be used with primitive types, while flatMap works with objects."],ans:2},
+  {q:"What is the purpose of the 'Bootstrap ClassLoader' in the JVM?",opts:["It loads user-defined classes from the application's local directory.","It is the first class loader, responsible for loading the core Java APIs.","It manages the loading of classes from external network-based repositories.","It serves as a backup loader when the System ClassLoader fails to find a class."],ans:1},
+  {q:"Which of the following best describes 'Cohesion' in Java software design?",opts:["The degree to which a module relies on other modules to perform its task.","The degree to which the elements inside a module belong together.","The ability of a system to remain functional when a component fails.","The process of reducing the number of parameters passed to a method."],ans:1},
+  {q:"What is the role of the 'Constant Pool' in a Java Class file?",opts:["It stores the actual bytecode instructions for every method in the class.","It acts as a table of structures representing various literals and identifiers.","It maintains a list of all objects currently allocated in the heap memory.","It serves as a temporary storage for local variables during method execution."],ans:1},
+  {q:"Which interface is used to define the 'Natural Ordering' of a class's objects?",opts:["Comparator","Comparable","Cloneable","Serializable"],ans:1},
+  // Code 21-50 (mapped from file Q41-Q70)
+  {q:"What is the output?",code:'String s1 = new String("Java").intern();\nString s2 = "Java";\nSystem.out.println(s1 == s2);',opts:["true","false","Runtime Error","Compilation Error"],ans:0},
+  {q:"What is the result of the following Stream operation?",code:"List<Integer> list = Arrays.asList(1, 2, 3, 4, 5);\nint result = list.stream().reduce(10, (a, b) -> a + b);\nSystem.out.println(result);",opts:["15","25","10","0"],ans:1},
+  {q:"What is printed?",code:'class A {\n    static { System.out.print("S"); }\n    { System.out.print("I"); }\n    A() { System.out.print("C"); }\n}\nnew A(); new A();',opts:["SIC","SICIC","SIC SIC","SSICIC"],ans:1},
+  {q:"What is the output of this code snippet?",code:'Optional<String> opt = Optional.ofNullable(null);\nSystem.out.print(opt.orElse("A") + " ");\nSystem.out.print(opt.orElseGet(() -> "B"));',opts:["A A","B B","A B","NullPointerException"],ans:2},
+  {q:"What happens when the following code is executed?",code:'List<String> list = List.of("A", "B");\nlist.add("C");',opts:['The list becomes ["A", "B", "C"].','An UnsupportedOperationException is thrown.','A compile-time error occurs.','The element "C" is silently ignored.'],ans:1},
+  {q:"What is the output?",code:'int x = 10;\nSystem.out.println(x > 5 ? x < 10 ? "A" : "B" : "C");',opts:["A","B","C","10"],ans:1},
+  {q:"What is the result?",code:'void method(Object o) { System.out.print("Obj "); }\nvoid method(String s) { System.out.print("Str "); }\nnew Test().method(null);',opts:["Obj","Str","Obj Str","Compilation Error"],ans:1},
+  {q:"Predict the output:",code:"Thread t1 = new Thread(() -> System.out.print(\"T\"));\nt1.run();\nt1.start();",opts:["T","TT","T followed by an IllegalThreadStateException","Compilation Error"],ans:2},
+  {q:"What is the output?",code:'Map<String,Integer> map = new HashMap<>();\nmap.put("A", 1);\nmap.computeIfPresent("A", (k, v) -> v + 1);\nmap.computeIfPresent("B", (k, v) -> v + 1);\nSystem.out.println(map.size() + " " + map.get("A"));',opts:["1 2","2 2","1 1","2 1"],ans:0},
+  {q:"What is the result?",code:"int a = 5;\nint b = a++ + ++a;\nSystem.out.println(b);",opts:["10","11","12","13"],ans:2},
+  {q:"What is the output?",code:'List<String> list = new ArrayList<>(Arrays.asList("a","b","c"));\nfor (String s : list) {\n    if (s.equals("b")) list.remove(s);\n}',opts:['list becomes ["a","c"]','ConcurrentModificationException','list remains ["a","b","c"]','IndexOutOfBoundsException'],ans:1},
+  {q:"What is the result of the following?",code:"System.out.println(Double.MIN_VALUE > 0);",opts:["true","false","0","Compilation Error"],ans:0},
+  {q:"What is printed?",code:'class Base { public static void show() { System.out.print("B"); } }\nclass Derived extends Base { public static void show() { System.out.print("D"); } }\nBase b = new Derived();\nb.show();',opts:["B","D","BD","Compilation Error"],ans:0},
+  {q:"What is the output?",code:'String s1 = "Java";\nString s2 = "Ja" + "va";\nSystem.out.println(s1 == s2);',opts:["true","false","Error","Depends on JVM"],ans:0},
+  {q:"What is the result?",code:"try {\n    throw new IOException();\n} catch (IOException | Exception e) {\n    System.out.println(\"Caught\");\n}",opts:["Caught","Compilation Error (Exception already caught)","Compilation Error (Illegal multi-catch)","Runtime Error"],ans:2},
+  {q:"What is the output?",code:"System.out.println(10 / 3.0);",opts:["3","3.0","3.3333333333333335","3.34"],ans:2},
+  {q:"What happens here?",code:"ExecutorService exec = Executors.newFixedThreadPool(1);\nexec.submit(() -> { throw new RuntimeException(); });\nSystem.out.println(\"Done\");",opts:["The program crashes immediately.","\"Done\" is printed; the exception is swallowed by the future.","\"Done\" is printed, then the program crashes.","Compilation Error."],ans:1},
+  {q:"What is the output?",code:"Integer x = 127, y = 127;\nInteger a = 128, b = 128;\nSystem.out.println((x == y) + \" \" + (a == b));",opts:["true true","true false","false false","false true"],ans:1},
+  {q:"What is the output? (Stream vertical processing)",code:'Stream.of("d2","a2","b1","b3","c")\n  .filter(s -> { System.out.print("F"); return s.startsWith("a"); })\n  .map(s -> { System.out.print("M"); return s.toUpperCase(); })\n  .forEach(s -> System.out.print("E"));',opts:["FFF FFM E","F F F F F M E","F F F F F","FFFFFME"],ans:3},
+  {q:"What is the output? (Interface constant, commented line imagined)",code:"interface P { int x = 10; }\nclass Q implements P {\n    // Q.x = 20; (imagined, would be compile error)\n    System.out.println(Q.x);\n}",opts:["10","20","0","Compilation Error (if line is uncommented)"],ans:0},
+  {q:"What is the result?",code:'String str = "  ".strip();\nSystem.out.println(str.isEmpty() + " " + str.isBlank());',opts:["true true","false true","true false","false false"],ans:0},
+  {q:"What is the result?",code:"System.out.println(Math.round(2.5) + \" \" + Math.round(-2.5));",opts:["3 -2","3 -3","2 -2","2 -3"],ans:0},
+  {q:"What is printed? (CompletableFuture — may depend on timing)",code:'CompletableFuture.supplyAsync(() -> "Hello")\n  .thenApply(s -> s + " World")\n  .thenAccept(System.out::print);',opts:["Hello","World","Hello World","No output (async, non-deterministic)"],ans:2},
+  {q:"What is the output?",code:'Predicate<String> p1 = s -> s.length() > 5;\nPredicate<String> p2 = s -> s.startsWith("A");\nSystem.out.println(p1.and(p2).test("Apple"));',opts:["true","false","Error","Null"],ans:1},
+  {q:"What happens here?",code:"int[] arr = new int[5];\nSystem.out.println(arr[5]);",opts:["0","null","ArrayIndexOutOfBoundsException","Compilation Error"],ans:2},
+  {q:"What is the output?",code:"System.out.println(\"A\" + 'B' + 10);",opts:["AB10","A7610","A6610","Error"],ans:0},
+  {q:"What is the result? (Imagine reassignment line uncommented)",code:'var x = new ArrayList<String>();\nx.add("Java");\n// x = new LinkedList<String>(); // uncommented\nSystem.out.println(x.get(0));',opts:["Java","Compilation Error (inferred type is ArrayList)","Compilation Error (var not allowed here)","Runtime Error"],ans:1},
+  {q:"What is the result?",code:"System.out.println(Integer.toBinaryString(5 & 3));",opts:["101","011","1","111"],ans:2},
+  {q:"What is printed?",code:"Long l1 = 100L;\nLong l2 = 100L;\nSystem.out.println(l1.equals(100));",opts:["true","false (100 is Integer)","Error","true if casted"],ans:1},
+  {q:"What is the output?",code:"enum Day { MON, TUE }\nSystem.out.println(Day.MON.ordinal());",opts:["1","0","MON","Error"],ans:1},
+  // Conceptual 51-100 (new questions drawn from concepts above)
+  {q:"In Java, which reference type allows an object to be collected when the JVM needs memory, making it suitable for caches?",opts:["PhantomReference","WeakReference","SoftReference","StrongReference"],ans:2},
+  {q:"What does the @FunctionalInterface annotation enforce?",opts:["That the interface has exactly one abstract method.","That all methods in the interface must be default.","That the interface extends java.util.function.Function.","That the interface cannot be used with lambdas."],ans:0},
+  {q:"Which Java keyword prevents a method from being overridden in subclasses?",opts:["static","abstract","final","private"],ans:2},
+  {q:"What is the result of Collections.unmodifiableList() when you try to add an element?",opts:["The element is added silently.","UnsupportedOperationException is thrown.","A compile-time error occurs.","It returns a new list with the element."],ans:1},
+  {q:"In Java Streams, what is the difference between findFirst() and findAny()?",opts:["findFirst() always returns the largest element.","findAny() is deterministic in ordered streams.","findFirst() is deterministic in ordered streams; findAny() may return any element (useful in parallel).","They are identical in behavior."],ans:2},
+  {q:"Which of these correctly describes 'Covariant Return Type' in Java?",opts:["A subclass overriding method can return a subtype of the return type declared in the superclass.","A method can return different types based on input parameters.","Return types are automatically widened to Object in generics.","It allows a method to return both primitives and objects."],ans:0},
+  {q:"What does the Executor framework's Callable differ from Runnable?",opts:["Callable can only be used with a single thread.","Callable can return a result and throw a checked exception; Runnable cannot.","Runnable supports cancellation; Callable does not.","They are functionally identical but use different syntax."],ans:1},
+  {q:"In Java's memory model, what is 'Escape Analysis' used for by the JIT compiler?",opts:["To detect and fix stack overflow errors at runtime.","To determine if an object can be allocated on the stack instead of the heap.","To analyze thread interleaving for deadlock detection.","To measure how long objects survive before collection."],ans:1},
+  {q:"What is the purpose of the @SafeVarargs annotation?",opts:["To suppress unchecked warnings related to heap pollution from generic varargs.","To ensure vararg methods cannot be overridden.","To mark a vararg method as thread-safe.","To indicate that the method accepts zero arguments safely."],ans:0},
+  {q:"Which data structure backs a PriorityQueue in Java?",opts:["Balanced BST","Linked List","Min-heap","Hash Table"],ans:2},
+  {q:"What is the key guarantee of a ConcurrentHashMap over a synchronized HashMap?",opts:["ConcurrentHashMap never blocks reads, providing higher concurrency.","ConcurrentHashMap maintains insertion order.","ConcurrentHashMap is always faster for single-threaded use.","ConcurrentHashMap is immutable after creation."],ans:0},
+  {q:"Which Java 8 feature allows you to pass a method as an argument using the :: operator?",opts:["Lambda Expression","Stream API","Method Reference","Default Method"],ans:2},
+  {q:"What does the volatile keyword NOT guarantee in Java?",opts:["Visibility of writes to all threads.","Ordering of volatile reads/writes.","Atomicity of compound operations (e.g., i++).","Prevention of caching the variable in CPU registers."],ans:2},
+  {q:"In Java, what is the difference between an abstract class and an interface (Java 8+)?",opts:["Abstract classes support multiple inheritance; interfaces do not.","Interfaces can have constructors; abstract classes cannot.","Abstract classes can have state (instance fields); interfaces (traditionally) cannot.","There is no difference since Java 8."],ans:2},
+  {q:"Which class provides atomic operations on a single int without using synchronization?",opts:["AtomicInteger","SynchronizedInteger","VolatileInteger","ConcurrentInt"],ans:0},
+  {q:"What is a 'Memory Barrier' (fence) in the context of the Java Memory Model?",opts:["A threshold above which GC reclaims memory.","An instruction that prevents certain CPU reorderings and ensures memory visibility.","A maximum size limit on the heap memory.","A delimiter between stack frames in the JVM."],ans:1},
+  {q:"Which SOLID principle does the use of interfaces primarily support?",opts:["Single Responsibility","Open-Closed","Dependency Inversion","Liskov Substitution"],ans:2},
+  {q:"What happens to a daemon thread when all non-daemon threads finish?",opts:["The daemon thread continues until its task completes.","The JVM forcefully terminates it.","The daemon thread is promoted to non-daemon.","A ThreadDeath exception is thrown."],ans:1},
+  {q:"Which collection in java.util maintains elements in the order they were inserted AND allows duplicate keys mapped to values?",opts:["LinkedHashMap","TreeMap","HashSet","LinkedHashSet"],ans:0},
+  {q:"What is 'String Deduplication' in the G1 garbage collector?",opts:["Removing duplicate characters within a single string.","A GC optimization that identifies heap strings with identical content and merges their char arrays.","Compressing strings by replacing repeated substrings with references.","Interning all strings automatically to the string pool."],ans:1},
+  {q:"What is the output of Integer.max(3,5)?",opts:["3","5","8","Compilation Error"],ans:1},
+  {q:"Which interface must a class implement to be usable in a try-with-resources statement?",opts:["Serializable","Closeable / AutoCloseable","Runnable","Iterable"],ans:1},
+  {q:"What is the effect of calling Thread.interrupt() on a sleeping thread?",opts:["The thread is immediately terminated.","An InterruptedException is thrown, and the thread's interrupted status is cleared.","The thread's sleep is paused but resumes after interrupt.","Nothing happens until the thread checks isInterrupted()."],ans:1},
+  {q:"What does the 'Decorator' design pattern achieve in Java?",opts:["Adds behavior to objects dynamically without modifying their class.","Creates families of related objects.","Ensures only one instance of a class exists.","Converts an interface into another interface."],ans:0},
+  {q:"In Java Streams, which operation does NOT cause the pipeline to execute?",opts:["collect()","forEach()","filter()","count()"],ans:2},
+  {q:"What is 'Object Pooling' and when is it beneficial?",opts:["Storing objects in a pool to avoid repeated expensive creation/destruction.","Sharing static references across threads.","A pattern where all objects are immutable.","Caching method results instead of objects."],ans:0},
+  {q:"Which statement about Java Records (Java 16+) is correct?",opts:["Records can extend other classes.","Records are implicitly final and provide auto-generated equals, hashCode, and toString.","Records can declare mutable instance fields.","Records must implement Serializable explicitly."],ans:1},
+  {q:"What does the Spliterator interface enable in Java 8+?",opts:["Splitting a data source for parallel processing in streams.","Iterating in reverse order.","Providing fail-fast iteration over collections.","Sorting elements during iteration."],ans:0},
+  {q:"Which of the following correctly describes 'Monotonic Time' in Java?",opts:["System.currentTimeMillis() always increases monotonically.","System.nanoTime() is suitable for elapsed time measurement, not wall-clock time.","Both currentTimeMillis and nanoTime are identical for timing purposes.","nanoTime returns nanoseconds since the Unix epoch."],ans:1},
+  {q:"What is the primary benefit of using Immutable Objects in multithreaded Java applications?",opts:["They execute faster because the JVM optimizes them specially.","They are inherently thread-safe because their state cannot change after construction.","They consume less heap memory than mutable objects.","They can be shared across ClassLoaders without copying."],ans:1}
+];
+
+// ============================================================
+//  ADVANCED PYTHON QUESTIONS (100)
+// ============================================================
+const PYTHON_ADV_QUESTIONS = [
+  // Theory 1-20
+  {q:"What is the 'Global Interpreter Lock' (GIL) in CPython?",opts:["A mechanism that prevents Python from accessing global variables across different files.","A mutex that protects access to Python objects, preventing multiple threads from executing bytecode at once.","A security feature that locks the Python interpreter when a potential SQL injection is detected.","A tool that synchronizes the execution of Python code with external C-based libraries."],ans:1},
+  {q:"Which of the following best describes the 'Method Resolution Order' (MRO) in Python?",opts:["The order in which parameters are resolved when calling a function with keyword arguments.","The search path Python follows to find a method in a class hierarchy, using the C3 linearization algorithm.","The sequence in which decorators are applied to a function from top to bottom.","The priority assigned to different threads by the Python scheduler during heavy I/O operations."],ans:1},
+  {q:"What is the difference between __getattr__ and __getattribute__?",opts:["__getattr__ is called for every attribute access, while __getattribute__ is only called if the attribute is missing.","__getattribute__ is called for every attribute access, while __getattr__ is only called if the attribute is not found.","__getattr__ is used for setting attributes, while __getattribute__ is used for retrieving them.","There is no functional difference; they are different names for the same dunder method."],ans:1},
+  {q:"In Python's memory management, what is 'Reference Counting'?",opts:["The process of counting how many times a specific function is called during execution.","A technique where Python keeps track of the number of references to an object and deallocates it when the count reaches zero.","A method to determine the number of dimensions in a NumPy array or Pandas DataFrame.","The total number of variables defined in the global scope of a Python module."],ans:1},
+  {q:"What are 'Metaclasses' in Python?",opts:["Classes that are defined inside other classes to provide specialized behavior.","The classes that define the behavior and structure of other classes (classes of classes).","Classes that cannot be instantiated and serve only as blueprints for inheritance.","Classes that are automatically imported from the Python standard library."],ans:1},
+  {q:"Which of the following is a characteristic of 'Coroutines' in Python?",opts:["They are functions that can be paused and resumed, maintaining their internal state.","They are a type of multithreading that uses the OS kernel to manage task switching.","They are functions that run only once and then are permanently deleted from memory.","They are used exclusively for mathematical calculations in scientific libraries."],ans:0},
+  {q:"What does the __slots__ attribute do in a Python class?",opts:["It defines a list of methods that are forbidden from being overridden in subclasses.","It restricts the set of attributes a class can have, saving memory by preventing the creation of __dict__.","It creates a temporary storage area for objects that are frequently accessed.","It allows a class to be used as a key in a dictionary even if it is mutable."],ans:1},
+  {q:"What is 'Monkey Patching' in Python?",opts:["A technique for optimizing code by replacing slow loops with vectorized operations.","The practice of dynamically modifying a class or module at runtime.","A debugging method where print statements are added to every line of code.","The process of converting Python code into a standalone executable file."],ans:1},
+  {q:"In the context of Python scopes, what is the 'LEGB' rule?",opts:["Local, Extended, Global, Base","Local, Enclosing, Global, Built-in","Level, Entry, Ground, Bound","Logic, Entity, Group, Binary"],ans:1},
+  {q:"What is the purpose of the functools.wraps decorator?",opts:["To encrypt the source code of a function to prevent unauthorized access.","To preserve the metadata (like name and docstring) of the original function when it is decorated.","To wrap a function into a class to make it compatible with Java-style OOP.","To ensure that a function can only be called once throughout the program's lifecycle."],ans:1},
+  {q:"Which mechanism does Python use to handle cyclic references that reference counting cannot resolve?",opts:["The Global Interpreter Lock (GIL)","A generational garbage collector that identifies and clears unreachable cycles.","A manual memory management system where developers must explicitly free memory.","An automatic system that converts all references into weak references."],ans:1},
+  {q:"What is 'Duck Typing' in Python?",opts:["A system where types are strictly checked at compile time to prevent runtime errors.","A style of programming where an object's suitability is determined by its methods/attributes rather than its class.","A method of organizing classes based on their biological characteristics.","The process of renaming variables to make them sound like animal names."],ans:1},
+  {q:"What is the difference between a 'Shallow Copy' and a 'Deep Copy'?",opts:["A shallow copy copies only the references, while a deep copy recursively copies the objects themselves.","A deep copy is faster because it does not visit the nested elements of an object.","A shallow copy is used for strings, while a deep copy is used for integers.","There is no difference in Python; all copies are shallow by default."],ans:0},
+  {q:"In Python, what is a 'Descriptor'?",opts:["A string that describes the purpose of a class or function (docstring).","An object that defines the behavior of attribute access (__get__, __set__, __delete__).","A tool that generates a visual diagram of the project's file structure.","A specific type of variable that can only store boolean values."],ans:1},
+  {q:"What is 'Type Hinting' in Python?",opts:["A requirement that makes Python a statically typed language like C++.","A way to annotate code with expected data types for better readability and static analysis.","A hint given to the interpreter to speed up the execution of certain blocks.","A technique for hiding the data types of variables from other developers."],ans:1},
+  {q:"What is the 'Abstract Base Class' (ABC) module used for?",opts:["Creating classes that can only be used to store static methods and constants.","Defining interfaces and ensuring that subclasses implement specific methods.","Speeding up the execution of basic arithmetic operations.","Managing the installation of third-party packages from the web."],ans:1},
+  {q:"What is a 'Closure' in Python?",opts:["The end of a loop or function block marked by an indentation change.","A function object that remembers values in enclosing scopes even if they are no longer in memory.","A security feature that closes the database connection automatically.","A way to terminate the Python interpreter from within a script."],ans:1},
+  {q:"How does is differ from == in Python?",opts:["is checks for value equality, while == checks for identity.","is checks for identity (same memory address), while == checks for value equality.","is is used for integers, and == is used for all other data types.","is is a deprecated operator and should be replaced by == in all cases."],ans:1},
+  {q:"What is the 'Walrus Operator' (:=) introduced in Python 3.8?",opts:["An operator for performing bitwise division on large integers.","An assignment expression that allows you to assign a value to a variable within an expression.","A way to compare two objects while ignoring their data types.","A tool for merging two dictionaries into one."],ans:1},
+  {q:"What is the 'Entry Point' of a Python package?",opts:["The first line of the main.py file in the root directory.","A configuration in setup.py or pyproject.toml that allows a function to be run as a console script.","The location where the Python interpreter was installed on the system.","The top-level __init__.py file in a directory."],ans:1},
+  // Code 21-50
+  {q:"What is the output?",code:"x = [[]] * 3\nx[0].append(5)\nprint(x)",opts:["[[5], [], []]","[[5], [5], [5]]","[[5]]","[5, 5, 5]"],ans:1},
+  {q:"What is the result?",code:"def outer():\n    x = 10\n    def inner():\n        nonlocal x\n        x += 5\n        return x\n    return inner\nf = outer()\nprint(f(), f())",opts:["15 15","15 20","10 15","Error"],ans:1},
+  {q:"What is the output?",code:"a = [1, 2, 3]\nb = a[:]\nprint(a is b, a == b)",opts:["True True","False True","True False","False False"],ans:1},
+  {q:"What is the result?",code:"res = {x: x**2 for x in (1, 2, 3)}\nprint(res[2])",opts:["1","4","9","Error"],ans:1},
+  {q:"What is the output?",code:"class A:\n    def __init__(self): self.x = 1\nclass B(A):\n    def __init__(self): self.y = 2\nobj = B()\nprint(hasattr(obj, 'x'))",opts:["True","False","None","Error"],ans:1},
+  {q:"What is the result?",code:"def fn(x, y=[]):\n    y.append(x)\n    return y\nfn(1)\nprint(fn(2))",opts:["[2]","[1, 2]","[1]","Error"],ans:1},
+  {q:"What is the output?",code:"import numpy as np\na = np.array([[1, 2], [3, 4]])\nprint(a.sum(axis=0))",opts:["[4, 6]","[3, 7]","10","[6, 4]"],ans:0},
+  {q:"What is the output?",code:"s = 'python'\nprint(s[::-2])",opts:["nhy","ntp","oyh","pto"],ans:0},
+  {q:"What is the result?",code:"d1 = {'a': 1}\nd2 = d1.copy()\nd2['a'] = 2\nprint(d1['a'])",opts:["1","2","None","Error"],ans:0},
+  {q:"What is the output?",code:"try:\n    raise Exception('A')\nexcept Exception as e:\n    print(e, end=' ')\nfinally:\n    print('B')",opts:["A B","B","A","Error"],ans:0},
+  {q:"What is the result?",code:"print(list(filter(None, [0, 1, False, 2, ''])))",opts:["[0, 1, False, 2, '']","[1, 2]","[0, False, '']","[1, 2, '']"],ans:1},
+  {q:"What is the output?",code:"x = 5\ny = 10\nx, y = y, x\nprint(x)",opts:["5","10","15","Error"],ans:1},
+  {q:"What is the output?",code:"print(round(2.5), round(3.5))",opts:["2 4","3 4","2 3","3 3"],ans:0},
+  {q:"What is the result?",code:"a = [1, 2]\na.extend([3, 4])\nprint(len(a))",opts:["2","3","4","1"],ans:2},
+  {q:"What is the output?",code:"class A:\n    def __str__(self): return 'A'\nprint(format(A()))",opts:["A","<__main__.A object...>","Error","None"],ans:0},
+  {q:"What is the output?",code:"import pandas as pd\ndf = pd.DataFrame({'a': [1, 2], 'b': [3, 4]})\nprint(df.shape)",opts:["(2, 2)","4","(1, 2)","(2, 1)"],ans:0},
+  {q:"What is the output?",code:"x = (1, 2, [3, 4])\nx[2].append(5)\nprint(x)",opts:["(1, 2, [3, 4, 5])","TypeError","(1, 2, [3, 4])","Error"],ans:0},
+  {q:"What is the result?",code:"print(any([0, '', [], False]))",opts:["True","False","None","Error"],ans:1},
+  {q:"What is the output?",code:"def gen():\n    yield 1\n    yield 2\ng = gen()\nprint(next(g), next(g))",opts:["1 1","1 2","2 2","StopIteration"],ans:1},
+  {q:"What is the result?",code:"print(bool('False'))",opts:["True","False","None","Error"],ans:0},
+  {q:"What is the output?",code:"x = {1, 2, 3}\nx.add(1)\nprint(len(x))",opts:["3","4","1","Error"],ans:0},
+  {q:"What is the result?",code:"a = 'Hello'\nb = 'Hello'\nprint(a is b)",opts:["True (String interning)","False","Error","None"],ans:0},
+  {q:"What is the output?",code:"print(type(type))",opts:["<class 'type'>","<class 'class'>","<class 'object'>","Error"],ans:0},
+  {q:"What is the result?",code:"x = [1, 2, 3]\nprint(x.pop(1))",opts:["1","2","3","[1, 3]"],ans:1},
+  {q:"What is the output?",code:"print(all([]))",opts:["True","False","None","Error"],ans:0},
+  {q:"What is the output?",code:"import math\nprint(math.floor(-3.1))",opts:["-3","-4","-3.1","Error"],ans:1},
+  {q:"What is the result?",code:"x = '123'\nprint(x * 2)",opts:["246","123123","Error","123"],ans:1},
+  {q:"What is the output?",code:"d = {1: 'a', 2: 'b'}\nprint(d.get(3, 'c'))",opts:["c","None","Error","3"],ans:0},
+  {q:"What is the result?",code:"print(1 < 2 < 3)",opts:["True","False","Error","None"],ans:0},
+  {q:"What is the output?",code:"def func(*args):\n    return sum(args)\nprint(func(1, 2, 3))",opts:["6","(1, 2, 3)","1","Error"],ans:0},
+  // Conceptual 51-100
+  {q:"Why does the GIL limit CPU-bound multithreaded Python performance?",opts:["It prevents threads from running on separate cores simultaneously.","It stops threads from accessing the network.","It causes threads to sleep randomly.","It limits the number of variables a thread can hold."],ans:0},
+  {q:"What is asyncio primarily used for in Python?",opts:["Parallel CPU computation","Concurrent I/O-bound tasks using an event loop","Managing OS-level processes","Distributed computing across machines"],ans:1},
+  {q:"What does itertools.chain() do?",opts:["Combines multiple iterables into one sequential iterable.","Zips iterables together into tuples.","Filters elements that match a condition.","Sorts multiple iterables in parallel."],ans:0},
+  {q:"Which Python built-in can tell you where a function's source code lives?",opts:["inspect.getsourcefile()","type.__module__","dir()","vars()"],ans:0},
+  {q:"What is a 'Virtual Environment' in Python?",opts:["A simulation of a GPU environment.","An isolated Python environment with its own packages and interpreter.","A container for running Python in the cloud.","A virtual machine that runs Python bytecode."],ans:1},
+  {q:"What is the difference between multiprocessing and threading in Python for CPU-bound tasks?",opts:["threading is faster due to shared memory.","multiprocessing bypasses the GIL by using separate processes with separate memory.","They are equivalent for CPU-bound tasks.","threading uses multiple CPU cores automatically."],ans:1},
+  {q:"What is a namedtuple?",opts:["A tuple that allows duplicate keys.","A tuple subclass with named fields for readable element access.","A dict that maintains tuple ordering.","A mutable alternative to a regular tuple."],ans:1},
+  {q:"What does @staticmethod do compared to @classmethod?",opts:["staticmethod receives the class as first arg; classmethod receives the instance.","staticmethod receives neither class nor instance; classmethod receives the class as cls.","They are identical.","classmethod cannot be inherited; staticmethod can."],ans:1},
+  {q:"What is 'lazy evaluation' in Python generators?",opts:["Generators compute all values upfront and cache them.","Generators produce values only when requested, one at a time.","Generators evaluate code only at import time.","Generators defer exceptions until the program ends."],ans:1},
+  {q:"What does the contextlib.contextmanager decorator enable?",opts:["Creating context managers using generator functions with yield.","Automatically wrapping all methods with try/finally.","Caching the return values of context managers.","Converting a class into a context manager."],ans:0},
+  {q:"In Python, what is 'name mangling'?",opts:["Converting class names to lowercase at runtime.","Prefixing attributes starting with __ with _ClassName to avoid subclass conflicts.","Encrypting variable names for security.","Renaming imported modules for convenience."],ans:1},
+  {q:"What does weakref.ref() provide?",opts:["A reference that prevents garbage collection.","A reference that doesn't prevent the object from being garbage collected.","A thread-safe reference to a shared object.","A copy of the object that updates automatically."],ans:1},
+  {q:"What is the purpose of __enter__ and __exit__ in Python?",opts:["They define iteration protocol.","They implement the context manager protocol used with 'with' statements.","They control object pickling.","They manage class instantiation order."],ans:1},
+  {q:"What does functools.lru_cache do?",opts:["Caches the last result of any function call.","Memoizes function results keyed by arguments, with an optional max size.","Logs all function calls to a file.","Limits the number of times a function can be called."],ans:1},
+  {q:"What is 'structural pattern matching' introduced in Python 3.10?",opts:["A regex-based string matching system.","A match/case statement that matches the structure of data.","A design pattern library.","A way to match class hierarchies at import time."],ans:1},
+  {q:"What is the difference between os.path.join() and pathlib.Path?",opts:["They are identical.","pathlib.Path is object-oriented and cross-platform; os.path is string-based.","os.path.join works on Windows only.","pathlib.Path cannot handle relative paths."],ans:1},
+  {q:"When should you use collections.defaultdict over a regular dict?",opts:["When you need ordered keys.","When you want automatic default values for missing keys.","When you need to prevent key deletion.","When keys must be integers."],ans:1},
+  {q:"What does the __repr__ method define?",opts:["The human-readable string for end users.","The official string representation, useful for debugging and repr().","The hash value of the object.","The comparison behavior of the object."],ans:1},
+  {q:"What is 'memoization' and how does it relate to dynamic programming?",opts:["A form of sorting.","Caching results of expensive function calls to avoid redundant computation, key to top-down DP.","Compiling Python to bytecode.","Storing objects in external databases."],ans:1},
+  {q:"What does sys.argv contain?",opts:["The Python version string.","A list of command-line arguments passed to the script.","All environment variables.","The current working directory."],ans:1},
+  {q:"Why is += on a list different from += on a string?",opts:["They are identical.","list += extends in place (mutable); string += creates a new object (immutable).","string += extends in place.","list += creates a new list each time."],ans:1},
+  {q:"What is the difference between raise and raise e in an except block?",opts:["They are identical.","raise re-raises the current exception with original traceback; raise e may alter the traceback context.","raise e silently suppresses the exception.","raise only works outside except blocks."],ans:1},
+  {q:"What does __call__ allow a class to do?",opts:["Be used as an iterator.","Be invoked like a function using parentheses.","Be used as a context manager.","Be compared with == operator."],ans:1},
+  {q:"Which Python tool is used for static type checking?",opts:["pylint","mypy","pytest","black"],ans:1},
+  {q:"What is the key advantage of using slots in high-performance Python code?",opts:["It makes methods run faster.","It reduces per-instance memory by eliminating __dict__.","It prevents subclassing.","It makes attributes thread-safe."],ans:1},
+  {q:"What is 'cooperative multitasking' in asyncio?",opts:["Tasks share CPU time through OS scheduling.","Tasks voluntarily yield control at await points, allowing other tasks to run.","The OS preempts tasks and switches between them.","Tasks run in parallel on separate cores."],ans:1},
+  {q:"What does collections.Counter provide?",opts:["A sorted dict.","A dict subclass for counting hashable objects.","A thread-safe counting mechanism.","A counter that resets automatically."],ans:1},
+  {q:"What is the purpose of __new__ vs __init__?",opts:["They are identical.","__new__ creates the instance; __init__ initializes it.","__init__ creates the instance; __new__ initializes it.","__new__ is for class methods only."],ans:1},
+  {q:"What does dataclasses.dataclass decorator do?",opts:["Makes a class immutable.","Auto-generates __init__, __repr__, and __eq__ from class field annotations.","Makes all fields private.","Converts the class to a namedtuple."],ans:1},
+  {q:"Which statement is true about Python's garbage collector regarding cyclic references?",opts:["Python cannot collect cyclic references and they always leak.","Python's generational GC periodically detects and collects objects in reference cycles.","Reference counting alone handles all cyclic references.","Only PyPy handles cyclic references correctly."],ans:1}
+];
+
+// ============================================================
+//  MERGED EXPLANATIONS LOOKUP
+// ============================================================
+function getExplanation(subject, qNum) {
+  if (subject === 'java' || subject === 'python') {
+    return EXPLANATIONS[subject][qNum];
+  }
+  return ADV_EXPLANATIONS[subject][qNum];
+}
+
+// ============================================================
+//  STATE
+// ============================================================
+let currentSubject = null;
+let questions = [];
+let currentIdx = 0;
+let score = 0;
+let answered = false;
+let shuffledOrder = [];  // shuffled indices of options for current question
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getLetterLabels() { return ['A','B','C','D']; }
+
+// ============================================================
+//  NAVIGATION
+// ============================================================
+function goHome() {
+  document.getElementById('quiz-page').style.display = 'none';
+  document.getElementById('score-page').style.display = 'none';
+  document.getElementById('subject-page').style.display = 'block';
+  document.body.classList.remove('python-mode','java-adv-mode','python-adv-mode');
+  currentSubject = null;
+}
+
+function startQuiz(subject) {
+  currentSubject = subject;
+  if (subject === 'java') questions = JAVA_QUESTIONS;
+  else if (subject === 'python') questions = PYTHON_QUESTIONS;
+  else if (subject === 'java-adv') questions = JAVA_ADV_QUESTIONS;
+  else questions = PYTHON_ADV_QUESTIONS;
+
+  currentIdx = 0;
+  score = 0;
+
+  document.body.classList.remove('python-mode','java-adv-mode','python-adv-mode');
+  if (subject === 'python') document.body.classList.add('python-mode');
+  else if (subject === 'java-adv') document.body.classList.add('java-adv-mode');
+  else if (subject === 'python-adv') document.body.classList.add('python-adv-mode');
+
+  document.getElementById('subject-page').style.display = 'none';
+  document.getElementById('score-page').style.display = 'none';
+  document.getElementById('quiz-page').style.display = 'block';
+  renderQuestion();
+}
+
+function retryQuiz() {
+  document.getElementById('score-page').style.display = 'none';
+  document.getElementById('quiz-page').style.display = 'block';
+  currentIdx = 0;
+  score = 0;
+  renderQuestion();
+}
+
+// ============================================================
+//  QUIZ LOGIC
+// ============================================================
+function renderQuestion() {
+  answered = false;
+  const q = questions[currentIdx];
+  const total = questions.length;
+  const num = currentIdx + 1;
+
+  document.getElementById('q-counter').textContent = num;
+  document.getElementById('progress-fill').style.width = ((num / total) * 100) + '%';
+  document.getElementById('q-number').textContent = `Question ${num} of ${total}`;
+  document.getElementById('q-text').textContent = q.q;
+
+  const codeEl = document.getElementById('q-code');
+  if (q.code) {
+    codeEl.style.display = 'block';
+    codeEl.textContent = q.code;
+  } else {
+    codeEl.style.display = 'none';
+  }
+
+  // Shuffle options
+  const optIndices = [0, 1, 2, 3];
+  shuffledOrder = shuffle(optIndices);
+  const newCorrectPos = shuffledOrder.indexOf(q.ans);
+
+  const optsList = document.getElementById('options-list');
+  optsList.innerHTML = '';
+  const letters = getLetterLabels();
+
+  shuffledOrder.forEach((origIdx, displayPos) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.setAttribute('data-orig', origIdx);
+    btn.onclick = () => selectOption(btn, origIdx, q.ans, num);
+    btn.innerHTML = `<span class="opt-letter">${letters[displayPos]}</span><span>${q.opts[origIdx]}</span>`;
+    optsList.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback-box');
+  fb.className = 'feedback-box';
+  fb.style.display = 'none';
+
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.className = 'next-btn';
+  nextBtn.textContent = currentIdx === questions.length - 1 ? 'Finish →' : 'Next →';
+}
+
+function selectOption(btn, selectedOrig, correctOrig, qNum) {
+  if (answered) return;
+  answered = true;
+
+  const allBtns = document.querySelectorAll('.option-btn');
+  allBtns.forEach(b => {
+    b.disabled = true;
+    const orig = parseInt(b.getAttribute('data-orig'));
+    if (orig === correctOrig) b.classList.add('correct');
+    else if (b === btn) b.classList.add('wrong');
+  });
+
+  const isCorrect = selectedOrig === correctOrig;
+  if (isCorrect) score++;
+
+  const fb = document.getElementById('feedback-box');
+  const fbLabel = document.getElementById('fb-label');
+  const fbText = document.getElementById('fb-text');
+
+  fb.className = 'feedback-box ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+  fb.style.display = 'block';
+  fbLabel.textContent = isCorrect ? '✓ Correct!' : '✗ Incorrect';
+
+  const expl = getExplanation(currentSubject, qNum);
+  fbText.textContent = expl || 'See the highlighted answer above.';
+
+  document.getElementById('next-btn').classList.add('visible');
+}
+
+function nextQuestion() {
+  currentIdx++;
+  if (currentIdx >= questions.length) {
+    showScore();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showScore() {
+  document.getElementById('quiz-page').style.display = 'none';
+  document.getElementById('score-page').style.display = 'block';
+
+  document.getElementById('score-num').textContent = score;
+  document.getElementById('correct-count').textContent = `✓ ${score} correct`;
+  document.getElementById('wrong-count').textContent = `✗ ${100 - score} wrong`;
+
+  const pct = score;
+  let title, sub;
+  if (pct >= 90) { title = "Outstanding!"; sub = "You've mastered the material."; }
+  else if (pct >= 75) { title = "Great Work!"; sub = "Solid knowledge — a few gaps to close."; }
+  else if (pct >= 60) { title = "Good Effort!"; sub = "You're on the right track. Keep practicing."; }
+  else if (pct >= 40) { title = "Keep Going!"; sub = "Review the explanations and try again."; }
+  else { title = "Keep Studying!"; sub = "Read the feedback carefully and retry."; }
+
+  document.getElementById('score-title').textContent = title;
+  document.getElementById('score-sub').textContent = sub;
+}
+</script>
+</body>
+</html>
